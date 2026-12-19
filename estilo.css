@@ -56,7 +56,8 @@ header nav a.ativo{border-bottom-color:var(--verde)}
 .hero .r{background:var(--field);color:var(--fieldink);border-left:2px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .porta{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:26px;text-decoration:none;border-bottom:2px solid var(--line);min-height:170px}
 .porta:nth-child(odd){border-right:2px solid var(--line)}
-.porta:nth-last-child(-n+2){border-bottom:0}
+.porta:last-child,.porta:nth-last-child(2):nth-child(odd){border-bottom:0}
+.porta:last-child:nth-child(odd){grid-column:1/-1;border-right:0}
 .porta b{font-size:clamp(22px,3vw,30px);line-height:1.05}
 .porta span{font-size:15px}
 .porta svg{width:44px;height:44px;margin-bottom:auto}
@@ -174,7 +175,3 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .selo.alta{background:var(--mint);color:#0b0b0b}.selo.baixa{border-style:dashed}
 .aviso-ia{font-size:14px;color:var(--mut)}
 @media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
-.gratis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:12px 0 26px}
-.gratis a{display:flex;flex-direction:column;gap:4px;border:2px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none}
-.gratis a:hover{background:var(--mint);color:#0b0b0b}.gratis b{font-size:17px;line-height:1.25}.gratis span{font-size:14px}
-.gratis em{font-style:normal;font-size:13px;border:1.5px solid currentColor;border-radius:99px;padding:0 8px;align-self:flex-start}

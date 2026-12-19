@@ -7,10 +7,19 @@ let foto64 = '';
 
 function aviso(html) { area.innerHTML = html; }
 
-monta();
 
+const logado = () => !!(s && !s.como);
+function convite(txt) {
+  return `<div class="note"><p style="margin:0 0 10px">${txt}</p><button type="button" data-cad>Criar conta grátis</button> <button type="button" class="ghost" data-ent>Entrar</button></div>`;
+}
+function ligaConvite(el) {
+  el.querySelectorAll('[data-cad]').forEach((b) => { b.onclick = () => abreModal('cadastro'); });
+  el.querySelectorAll('[data-ent]').forEach((b) => { b.onclick = () => abreModal('entrar'); });
+}
 function monta() {
-  area.innerHTML = `<form id="f-foto" class="ft" novalidate>
+  area.innerHTML = (logado() ? '' : `<div id="ft-aviso">${ls.get('fotoGratis', false)
+    ? convite('Você já usou a análise grátis sem conta neste aparelho. Com uma conta grátis você analisa 5 fotos por dia.')
+    : '<p class="note">Sem conta você tem <b>1 análise grátis</b>. Com conta grátis são <b>5 por dia</b>.</p>'}</div>`) + `<form id="f-foto" class="ft" novalidate>
    <div class="ft-in">
     <label class="ft-drop" id="ft-drop" for="ft-arq"><input type="file" id="ft-arq" accept="image/*"><img id="ft-prev" alt="" hidden><span id="ft-txt"><b>Toque para tirar ou escolher a foto</b><small>Foto bem perto do defeito, com boa luz</small></span></label>
     <div class="row2"><div><label for="ft-mod">Impressora (modelo)</label><input id="ft-mod" maxlength="60" placeholder="Ex.: Ender 3 V2, Bambu A1"></div>
@@ -24,6 +33,7 @@ function monta() {
   try { const m = ls.get('ftModelo', ''); if (m) $('#ft-mod').value = m; } catch (e) { /* nada */ }
   $('#ft-arq').onchange = () => { const f = $('#ft-arq').files[0]; if (f) prepara(f); };
   $('#f-foto').onsubmit = envia;
+  ligaConvite(area);
 }
 
 function prepara(arquivo) {
@@ -48,6 +58,10 @@ async function envia(ev) {
   ev.preventDefault();
   const msg = $('#ft-msg'); msg.className = 'msg';
   if (!foto64) { msg.textContent = 'Escolha uma foto primeiro.'; return; }
+  if (!logado() && ls.get('fotoGratis', false)) {
+    $('#ft-res').innerHTML = convite('Você já usou a análise grátis sem conta neste aparelho. Crie uma conta grátis para analisar 5 fotos por dia.');
+    ligaConvite($('#ft-res')); msg.textContent = ''; return;
+  }
   const modelo = $('#ft-mod').value.trim();
   ls.set('ftModelo', modelo);
   $('#ft-ok').disabled = true; msg.textContent = 'Analisando… pode levar até 1 minuto.';
@@ -60,8 +74,10 @@ async function envia(ev) {
     if (r.semIa || /IA não/.test(r.erro || '')) $('#ft-res').innerHTML = '<p class="note">Enquanto isso, use o <a href="ferramentas.html#defeito">diagnóstico de defeitos</a>: escolha o problema e veja o que fazer.</p>';
     return;
   }
-  msg.className = 'msg ok'; msg.textContent = r.restantes == null ? '✔ Pronto.' : r.semConta ? `✔ Pronto. Restam ${r.restantes} análises grátis hoje no site. Com conta você tem 5 por dia só suas.` : `✔ Pronto. Restam ${r.restantes} análises hoje.`;
+  if (r.semConta) ls.set('fotoGratis', true);
+  msg.className = 'msg ok'; msg.textContent = r.restantes == null ? '✔ Pronto.' : r.semConta ? '✔ Pronto. Essa foi sua análise grátis sem conta.' : `✔ Pronto. Restam ${r.restantes} análises hoje.`;
   mostra(r);
+  if (r.semConta) { const d = document.createElement('div'); d.innerHTML = convite('Gostou? Crie uma conta grátis para analisar 5 fotos por dia.'); $('#ft-res').appendChild(d); ligaConvite(d); }
 }
 
 function mostra(r) {
@@ -81,4 +97,6 @@ function mostra(r) {
   $('#ft-res').innerHTML = html;
   $('#ft-res').scrollIntoView({ block: 'start' });
 }
+
+monta();
 }
