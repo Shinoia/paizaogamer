@@ -7,14 +7,7 @@ let foto64 = '';
 
 function aviso(html) { area.innerHTML = html; }
 
-if (!s || s.como) {
-  aviso(`<div class="note"><p style="margin:0 0 10px">A análise de foto é para quem tem conta grátis. Cada conta pode analisar ${5} fotos por dia.</p>
-    <button data-cad>Criar conta grátis</button> <button class="ghost" data-ent>Entrar</button></div>`);
-  area.querySelector('[data-cad]').onclick = () => abreModal('cadastro');
-  area.querySelector('[data-ent]').onclick = () => abreModal('entrar');
-} else {
-  monta();
-}
+monta();
 
 function monta() {
   area.innerHTML = `<form id="f-foto" class="ft" novalidate>
@@ -59,14 +52,15 @@ async function envia(ev) {
   ls.set('ftModelo', modelo);
   $('#ft-ok').disabled = true; msg.textContent = 'Analisando… pode levar até 1 minuto.';
   $('#ft-res').innerHTML = '';
-  const r = await api({ acao: 'foto', nick: s.nick, codigo: s.codigo, img: foto64, modelo, filamento: $('#ft-fil').value, nota: $('#ft-nota').value.trim() });
+  const quem = s && !s.como ? { nick: s.nick, codigo: s.codigo } : {};
+  const r = await api(Object.assign({ acao: 'foto', img: foto64, modelo, filamento: $('#ft-fil').value, nota: $('#ft-nota').value.trim() }, quem));
   $('#ft-ok').disabled = false;
   if (!r.ok) {
     msg.textContent = r.erro || 'Não deu certo.';
     if (r.semIa || /IA não/.test(r.erro || '')) $('#ft-res').innerHTML = '<p class="note">Enquanto isso, use o <a href="ferramentas.html#defeito">diagnóstico de defeitos</a>: escolha o problema e veja o que fazer.</p>';
     return;
   }
-  msg.className = 'msg ok'; msg.textContent = r.restantes == null ? '✔ Pronto.' : `✔ Pronto. Restam ${r.restantes} análises hoje.`;
+  msg.className = 'msg ok'; msg.textContent = r.restantes == null ? '✔ Pronto.' : r.semConta ? `✔ Pronto. Restam ${r.restantes} análises grátis hoje no site. Com conta você tem 5 por dia só suas.` : `✔ Pronto. Restam ${r.restantes} análises hoje.`;
   mostra(r);
 }
 

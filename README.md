@@ -6,8 +6,8 @@ Site de impressão 3D e corte a laser para quem está começando. Leve, sem bibl
 |---|---|
 | `index.html` | Início, com as 4 seções |
 | `assistente.html` | Digita o modelo da impressora e o tipo de peça: mostra filamento, configuração e fatiador |
-| `foto.html` | Envia a foto do defeito: a IA Gemini (via planilha) aponta o problema e a solução. 5 por dia por conta |
-| `cursos.html` | 6 cursos, 26 aulas, + cursos gratuitos de outros sites. Sem conta: 1ª aula de cada curso. Com conta grátis: tudo, com progresso salvo |
+| `foto.html` | Envia a foto do defeito: a IA Gemini (via planilha) aponta o problema e a solução. Sem conta: 30 por dia no total; com conta: 5 por dia |
+| `cursos.html` | 6 cursos, 26 aulas, + cursos gratuitos de outros sites. Todas as aulas livres; com conta o progresso fica salvo |
 | `ferramentas.html` | Custo da peça, e-steps, fluxo, metros ↔ gramas e defeitos |
 | `caixa.html` | Caixa com encaixes para corte a laser (SVG e DXF) |
 | `privacidade.html` | Política de privacidade |
@@ -23,6 +23,6 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 4. Para a análise de foto: crie uma chave grátis em aistudio.google.com/apikey e salve em Configurações do projeto → Propriedades do script, nome `GEMINI_KEY`.
 
-Versão: site 0006 · planilha 0005
+Versão: site 0007 · planilha 0006
 
 SHINO @CQCFODA

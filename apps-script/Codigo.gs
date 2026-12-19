@@ -8,15 +8,16 @@
  *   - trocar senha
  *   - guardar as aulas concluídas nos cursos (aba CURSOS)
  *   - painel do site (admin.html) para ADMIN e SUPREME
- *   - analisar foto de impressão com a IA Gemini (chave em Propriedades do script: GEMINI_KEY)
+ *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0005';
-const VERSAO_SITE = '0005';
+const VERSAO_PLANILHA = '0006';
+const VERSAO_SITE = '0007';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
 const CAB_FOTOS = ['Data/hora', 'Nick', 'Impressora', 'Filamento', 'Defeito encontrado', 'Certeza'];
 const LIMITE_FOTOS = 5; // análises por dia para USER (ADMIN e SUPREME sem limite)
+const LIMITE_FOTOS_SEM_LOGIN = 30; // análises por dia somando todos os visitantes sem conta
 // tenta na ordem; se um não existir ou estiver sem cota, passa para o próximo
 const MODELOS_IA = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
 const BASES_MARCA = {
@@ -47,9 +48,9 @@ const MANUAL = [
   ['SUPREME', 'Também marca LIBERADO, troca perfil, zera senha, exclui conta e usa Ver como.'],
   ['Zerar senha', 'Gera senha nova de 6 números; passe ao usuário para ele trocar depois.'],
   ['Ver como', 'Abre o site como outro usuário, só para olhar, sem gravar nada.'],
-  ['Foto IA', 'Usuário logado envia foto da peça; a IA Gemini aponta o defeito e a solução.'],
+  ['Foto IA', 'Qualquer visitante envia foto da peça; a IA Gemini aponta o defeito e a solução.'],
   ['GEMINI_KEY', 'Configurações do projeto, Propriedades do script: nome GEMINI_KEY, valor a chave do AI Studio.'],
-  ['Limite', 'Cada USER pode analisar 5 fotos por dia; ADMIN e SUPREME não têm limite.'],
+  ['Limite', 'Com conta: 5 fotos por dia. Sem conta: 30 por dia somando todos os visitantes.'],
   ['FOTOS', 'Registra cada análise: quem, impressora, filamento e defeito. A foto não é guardada.'],
 ];
 
@@ -353,19 +354,21 @@ function marca_(modelo) {
 
 /** Recebe a foto (JPEG em base64), pergunta à IA e devolve defeitos, causas e soluções. A foto não é guardada. */
 function foto_(ss, d) {
-  const u = autentica_(ss, d);
-  if (!u) return { ok: false, login: true, erro: 'Entre na sua conta para analisar fotos.' };
+  const u = d.nick ? autentica_(ss, d) : null; // sem conta também pode (limite geral do dia)
+  if (d.nick && !u) return { ok: false, login: true, erro: 'Faça login de novo.' };
   const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
   if (!chave) return { ok: false, semIa: true, erro: 'A análise de fotos ainda não foi ligada pelo administrador.' };
   const img = String(d.img || '');
   if (!/^[A-Za-z0-9+/=]+$/.test(img) || img.length < 1000) return { ok: false, erro: 'Foto inválida. Tente outra.' };
   if (img.length > 2500000) return { ok: false, erro: 'Foto grande demais.' };
-  const semLimite = u.perfil === 'ADMIN' || u.perfil === 'SUPREME';
-  const hoje = dataHoje_();
+  const semLimite = !!u && (u.perfil === 'ADMIN' || u.perfil === 'SUPREME');
+  const hoje = dataHoje_(), props = PropertiesService.getScriptProperties();
+  const limite = u ? LIMITE_FOTOS : LIMITE_FOTOS_SEM_LOGIN;
   let usadas = 0;
-  const marcaHoje = String(u.sh.getRange(u.linha, u.col['Fotos hoje']).getValue() || '').split('|');
+  const marcaHoje = String(u ? u.sh.getRange(u.linha, u.col['Fotos hoje']).getValue() || '' : props.getProperty('FOTOS_SEM_LOGIN') || '').split('|');
   if (marcaHoje[0] === hoje) usadas = parseInt(marcaHoje[1], 10) || 0;
-  if (!semLimite && usadas >= LIMITE_FOTOS) return { ok: false, erro: 'Você já usou as ' + LIMITE_FOTOS + ' análises de hoje. Volte amanhã.' };
+  if (!semLimite && usadas >= limite) return { ok: false, erro: u ? 'Você já usou as ' + LIMITE_FOTOS + ' análises de hoje. Volte amanhã.'
+    : 'As análises grátis sem conta acabaram por hoje. Crie uma conta grátis para ter ' + LIMITE_FOTOS + ' por dia.' };
 
   const modelo = String(d.modelo || '').slice(0, 60), fil = String(d.filamento || '').slice(0, 30), nota = String(d.nota || '').slice(0, 400);
   const prompt = [
@@ -408,17 +411,18 @@ function foto_(ss, d) {
   if (!analise) return { ok: false, erro: 'A IA não conseguiu analisar agora (' + ultimoErro + '). Tente de novo em alguns minutos.' };
 
   usadas++;
-  u.sh.getRange(u.linha, u.col['Fotos hoje']).setNumberFormat('@').setValue(hoje + '|' + usadas);
+  if (u) u.sh.getRange(u.linha, u.col['Fotos hoje']).setNumberFormat('@').setValue(hoje + '|' + usadas);
+  else props.setProperty('FOTOS_SEM_LOGIN', hoje + '|' + usadas);
   const principal = analise.defeitos && analise.defeitos[0] ? analise.defeitos[0] : { nome: analise.e_impressao_3d ? 'nenhum' : 'foto sem impressão', certeza: '' };
   comTrava_(function () {
     const sh = abaFotos_(ss);
     sh.insertRowBefore(2);
     estilo_(sh.getRange(2, 1, 1, CAB_FOTOS.length).setNumberFormat('@')
-      .setValues([[agora_(), u.nick, modelo, fil, String(principal.nome).slice(0, 80), String(principal.certeza || '')]]), false).setBackground(null);
+      .setValues([[agora_(), u ? u.nick : '(sem conta)', modelo, fil, String(principal.nome).slice(0, 80), String(principal.certeza || '')]]), false).setBackground(null);
   });
   const mk = marca_(modelo);
   return { ok: true, analise: analise, base: mk ? BASES_MARCA[mk] : BASES_MARCA.prusa, baseGeral: !mk,
-    restantes: semLimite ? null : Math.max(0, LIMITE_FOTOS - usadas) };
+    restantes: semLimite ? null : Math.max(0, limite - usadas), semConta: !u };
 }
 
 function dataHoje_() {
