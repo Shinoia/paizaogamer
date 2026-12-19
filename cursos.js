@@ -33,12 +33,15 @@ const C=[
   ['Insertos e parafusos','Insertos de latão colocados com ferro de solda dão roscas fortes. Projete o furo 0,1–0,2 mm menor que o inserto.']]}
 ];
 /* sem conta: só a 1ª aula de cada curso. Com conta grátis: tudo, com progresso salvo na planilha */
-const s=sessao.get(), quem=s?s.nick:'anon';
-let feito=ls.get('cursos_'+quem,{});
-if(s){const rem=ls.get('cursosRemoto','');String(rem||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true});ls.set('cursos_'+quem,feito)}
+const s=sessao.get(), como=sessao.como(), quem=sessao.quem();
+let feito={};
+if(como){String(ls.get('cursosComo','')||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true})}
+else{feito=ls.get('cursos_'+quem,{});
+  if(s){const rem=ls.get('cursosRemoto','');String(rem||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true});ls.set('cursos_'+quem,feito)}}
 const TOTAL=C.reduce((n,c)=>n+c.a.length,0);
 let timer=null;
 function salva(){
+  if(como)return; // ver como: só olha
   ls.set('cursos_'+quem,feito);
   if(!s)return;
   clearTimeout(timer);
@@ -52,7 +55,7 @@ function drawC(){
    return `<article class="course"><h3>${esc(c.n)}</h3><div class="meta">${esc(c.h)} · ${d}/${c.a.length} concluídas</div>${c.a.map((a,j)=>{const id=i+'-'+j,livre=s||j===0;
     return `<details><summary>${livre?'':'🔒 '}${esc(a[0])}${feito[id]?'<span class="ok">✓ feita</span>':''}</summary>${livre?`<p>${esc(a[1])}</p><button class="done ${feito[id]?'ghost':''}" data-id="${id}">${feito[id]?'Desmarcar':'Marcar como concluída'}</button>`:`<p class="trava">Aula liberada para quem tem conta grátis. <button class="link" data-cad>Criar conta</button> ou <button class="link" data-ent>Entrar</button></p>`}</details>`}).join('')}</article>`}).join('');
   $('pbar').style.width=(ok/TOTAL*100)+'%';
-  $('pinfo').textContent=s?`${ok} de ${TOTAL} aulas concluídas. Seu progresso fica salvo na sua conta.`:`Sem conta você vê a 1ª aula de cada curso. Crie uma conta grátis para liberar as ${TOTAL} aulas.`;
+  $('pinfo').textContent=como?`Vendo como ${como.nick}: ${ok} de ${TOTAL} aulas concluídas. Nada que você marcar aqui é gravado.`:s?`${ok} de ${TOTAL} aulas concluídas. Seu progresso fica salvo na sua conta.`:`Sem conta você vê a 1ª aula de cada curso. Crie uma conta grátis para liberar as ${TOTAL} aulas.`;
 }
 $('clist').addEventListener('click',e=>{
   if(e.target.closest('[data-cad]')){abreModal('cadastro');return}

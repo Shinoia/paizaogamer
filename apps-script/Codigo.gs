@@ -7,9 +7,10 @@
  *   - login e cadastro (aba KEY, usuários do site abaixo da linha 20)
  *   - trocar senha
  *   - guardar as aulas concluídas nos cursos (aba CURSOS)
+ *   - painel do site (admin.html) para ADMIN e SUPREME
  */
-const VERSAO_PLANILHA = '0001';
-const VERSAO_SITE = '0002';
+const VERSAO_PLANILHA = '0002';
+const VERSAO_SITE = '0004';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
@@ -29,6 +30,11 @@ const MANUAL = [
   ['Endereço', 'Cidade e estado são preenchidos pelo CEP; rode executar para completar os que faltarem.'],
   ['CURSOS', 'Mostra quantas aulas cada usuário concluiu; atualiza sozinha quando ele marca uma aula.'],
   ['Versão', 'O rodapé do site mostra SI v (site) e PLA v (planilha).'],
+  ['Painel', 'ADMIN e SUPREME veem o link Painel no topo do site depois de entrar.'],
+  ['ADMIN', 'No painel vê contas, busca por nick ou telefone e vê o progresso nos cursos.'],
+  ['SUPREME', 'Também marca LIBERADO, troca perfil, zera senha, exclui conta e usa Ver como.'],
+  ['Zerar senha', 'Gera senha nova de 6 números; passe ao usuário para ele trocar depois.'],
+  ['Ver como', 'Abre o site como outro usuário, só para olhar, sem gravar nada.'],
 ];
 
 /** Única função do menu EXECUTAR: cria ou arruma as abas. */
@@ -68,6 +74,7 @@ function trata_(d) {
     if (d.acao === 'login') r = comTrava_(function () { return login_(ss, d); });
     else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
     else if (d.acao === 'cursos') r = comTrava_(function () { return salvaCursos_(ss, d); });
+    else if (d.acao === 'admin') r = comTrava_(function () { return admin_(ss, d); });
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
     return r;
@@ -222,6 +229,87 @@ function salvaCursos_(ss, d) {
   else { sh.insertRowBefore(2); r = 2; } // usuário novo no topo
   estilo_(sh.getRange(r, 1, 1, linha.length).setNumberFormat('@').setValues([linha]), false).setBackground(null);
   return { ok: true };
+}
+
+
+// ================= PAINEL (ADMIN / SUPREME) =================
+/** ADMIN vê contas e progresso. SUPREME também altera. Ninguém mexe em SUPREME nem em si mesmo. */
+function admin_(ss, d) {
+  const eu = autentica_(ss, d);
+  if (!eu) return { ok: false, login: true, erro: 'Faça login de novo.' };
+  if (eu.perfil !== 'ADMIN' && eu.perfil !== 'SUPREME') return { ok: false, erro: 'Área só para administradores.' };
+  const supremo = eu.perfil === 'SUPREME';
+  const op = String(d.op || 'usuarios');
+  const alvo = function () {
+    const u = acharUsuario_(ss, String(d.alvo || ''));
+    if (!u) throw new Error('Usuário não encontrado.');
+    return u;
+  };
+  const so = function () { if (!supremo) throw new Error('Só o perfil SUPREME pode alterar.'); };
+  const intocavel = function (u) {
+    if (u.nick === eu.nick) throw new Error('Não dá para fazer isso na sua própria conta.');
+    if (u.perfil === 'SUPREME') throw new Error('Não dá para mexer numa conta SUPREME.');
+  };
+
+  if (op === 'usuarios') {
+    const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+    const cursos = mapaCursos_(ss), lista = [];
+    if (n > 1) sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues().forEach(function (l) {
+      const pega = function (c) { return col[c] ? String(l[col[c] - 1] || '') : ''; };
+      const nick = pega('Usuário');
+      if (!nick || /^—/.test(nick)) return;
+      const c = cursos[nick] || { feitas: 0, total: 0 };
+      lista.push({ nick: nick, perfil: (pega('Perfil') || 'USER').toUpperCase(), nome: pega('Nome'), tel: pega('Celular'), email: pega('E-mail'),
+        cidade: pega('Cidade'), uf: pega('UF'), liberado: pega('LIBERADO').trim().toUpperCase() === 'X', criado: pega('Criado em'),
+        ultimo: pega('Último acesso'), aulas: c.feitas, total: c.total });
+    });
+    return { ok: true, supremo: supremo, eu: eu.nick, usuarios: lista };
+  }
+  if (op === 'detalhe') {
+    const u = alvo();
+    return { ok: true, supremo: supremo, nick: u.nick, cursos: cursosDe_(ss, u.nick) };
+  }
+
+  // ---- daqui para baixo: só SUPREME ----
+  so();
+  const u = alvo();
+  intocavel(u);
+  let extra = {};
+  if (op === 'entrarComo') {
+    return { ok: true, como: { nick: u.nick, perfil: u.perfil }, cursos: cursosDe_(ss, u.nick) };
+  } else if (op === 'liberar') {
+    u.sh.getRange(u.linha, u.col['LIBERADO']).setValue(d.valor ? 'X' : '');
+  } else if (op === 'perfil') {
+    const novo = String(d.valor || '').toUpperCase();
+    if (novo !== 'USER' && novo !== 'ADMIN') throw new Error('Perfil inválido.');
+    u.sh.getRange(u.linha, u.col['Perfil']).setValue(novo);
+  } else if (op === 'zerarSenha') {
+    const nova = String(Math.floor(100000 + Math.random() * 900000));
+    u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
+    extra = { senha: nova };
+  } else if (op === 'excluirConta') {
+    if (u.linha < LINHA_USUARIOS_KEY) throw new Error('Contas acima da linha 20 só pela planilha.');
+    const shC = abaCursos_(ss);
+    const achado = shC.getRange('A:A').createTextFinder(u.nick).matchEntireCell(true).matchCase(true).findNext();
+    if (achado && achado.getRow() > 1) shC.deleteRow(achado.getRow());
+    u.sh.deleteRow(u.linha);
+  } else {
+    throw new Error('Operação desconhecida.');
+  }
+  const nomes = { liberar: 'mudou LIBERADO de', perfil: 'mudou perfil de', zerarSenha: 'zerou senha de', excluirConta: 'excluiu conta' };
+  log_(ss, 'Planilha', eu.nick + ' ' + nomes[op] + ' ' + u.nick);
+  extra.ok = true;
+  return extra;
+}
+
+/** nick -> {feitas, total} da aba CURSOS */
+function mapaCursos_(ss) {
+  const sh = abaCursos_(ss), n = sh.getLastRow(), m = {};
+  if (n < 2) return m;
+  sh.getRange(2, 1, n - 1, 3).getValues().forEach(function (l) {
+    if (l[0]) m[String(l[0])] = { feitas: Number(l[1]) || 0, total: Number(l[2]) || 0 };
+  });
+  return m;
 }
 
 // ================= ENDEREÇO PELO CEP =================

@@ -10,6 +10,7 @@ Site de impressão 3D e corte a laser para quem está começando. Leve, sem bibl
 | `ferramentas.html` | Custo da peça, e-steps, fluxo, metros ↔ gramas e defeitos |
 | `caixa.html` | Caixa com encaixes para corte a laser (SVG e DXF) |
 | `privacidade.html` | Política de privacidade |
+| `admin.html` | Painel: ADMIN vê contas e progresso; SUPREME libera, troca perfil, zera senha, vê como e exclui |
 
 ## Login
 
@@ -20,6 +21,6 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 2. Implantar → Nova implantação → App da web → acesso **Qualquer pessoa**.
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 
-Versão: site 0003 · planilha 0001
+Versão: site 0004 · planilha 0002
 
 SHINO @CQCFODA

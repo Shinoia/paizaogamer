@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0003';
+const VERSAO_SITE = '0004';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -55,8 +55,12 @@ async function api(dados) {
 const sessao = {
   get() { return ls.get('sessao', null); },
   set(s) { ls.set('sessao', s); },
-  admin() { const s = this.get(); return !!(s && (s.perfil === 'ADMIN' || s.perfil === 'SUPREME')); },
-  sair() { ls.del('sessao'); },
+  // "ver como" (SUPREME): o site mostra o que outro usuário vê, sem gravar nada
+  como() { const s = this.get(); return s && s.como ? s.como : null; },
+  quem() { const s = this.get(); return s ? (s.como ? s.como.nick : s.nick) : 'anon'; },
+  admin() { const s = this.get(); return !!(s && !s.como && (s.perfil === 'ADMIN' || s.perfil === 'SUPREME')); },
+  supremo() { const s = this.get(); return !!(s && s.perfil === 'SUPREME'); },
+  sair() { ls.del('sessao'); ls.del('cursosRemoto'); ls.del('cursosComo'); },
 };
 
 // ====== TOPO E RODAPÉ (iguais em todas as páginas) ======
@@ -86,8 +90,13 @@ function montaLogin() {
   const box = $('#login');
   if (!box) return;
   const s = sessao.get();
+  if (s && s.como) {
+    box.innerHTML = `<span class="selo">👁 Vendo como <b>${esc(s.como.nick)}</b></span> <button id="voltar">Voltar ao painel</button>`;
+    $('#voltar').onclick = () => { delete s.como; sessao.set(s); ls.del('cursosComo'); location.href = 'admin.html'; };
+    return;
+  }
   if (s) {
-    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span>${sessao.admin() ? ' <span class="selo">' + esc(s.perfil) + '</span>' : ''} <button class="link" id="troca-senha">Trocar senha</button> <button class="link" id="sair">Sair</button>`;
+    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span>${sessao.admin() ? ' <span class="selo">' + esc(s.perfil) + '</span> <a class="botao ghost" href="admin.html" style="min-height:40px;padding:6px 14px">Painel</a>' : ''} <button class="link" id="troca-senha">Trocar senha</button> <button class="link" id="sair">Sair</button>`;
     $('#sair').onclick = () => { sessao.sair(); location.reload(); };
     $('#troca-senha').onclick = abreTrocaSenha;
     return;

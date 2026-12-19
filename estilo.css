@@ -140,3 +140,20 @@ details p{margin:6px 0 10px}
 /* ---------- rodapé ---------- */
 footer{border-top:2px solid var(--line);padding:22px 0;font-size:14px;color:var(--mut)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+/* ---------- painel ---------- */
+.pn{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.pn-busca{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pn-busca input{flex:1 1 220px}
+.pn-num{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.pn-num div{border:2px solid var(--line);border-radius:12px;padding:10px 16px;min-width:120px}
+.pn-num b{display:block;font-size:30px;line-height:1.1}
+#pn-lista tr{cursor:pointer}#pn-lista tr:hover td,#pn-lista tr.sel td{background:var(--soft)}
+#pn-lista tr.sel td:first-child{box-shadow:inset 5px 0 0 var(--verde)}
+.pn-det{border:2px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:80px}
+.pn-det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 14px;font-size:15px}
+.pn-det dt{color:var(--mut)}.pn-det dd{margin:0;overflow-wrap:anywhere}
+.pn-acoes{display:grid;gap:8px;margin-top:12px}
+.pn-acoes .perigo{background:var(--bad);border-color:var(--bad);color:#fff}
+.barra{height:10px;border:2px solid var(--line);border-radius:99px;overflow:hidden;width:100%;max-width:140px}.barra i{display:block;height:100%;background:var(--verde)}
+.selo.x{background:var(--mint);color:#0b0b0b;border-color:#0b0b0b}
+@media(max-width:900px){.pn{grid-template-columns:minmax(0,1fr)}.pn-det{position:static}}
