@@ -30,7 +30,12 @@ const C=[
   ['Secagem de filamento','PETG, TPU, nylon e PC absorvem umidade. Use secador de filamento ou forno bem controlado e guarde em pote fechado com sílica.'],
   ['Bico endurecido','Fibra de carbono, vidro e filamentos que brilham no escuro desgastam bico de latão em poucas horas. Use aço endurecido ou bico com ponta de rubi.'],
   ['Lixa e primer','Lixe em sequência (120, 240, 400), aplique primer em spray, lixe de novo e pinte. Massa plástica fecha as linhas de camada.'],
-  ['Insertos e parafusos','Insertos de latão colocados com ferro de solda dão roscas fortes. Projete o furo 0,1–0,2 mm menor que o inserto.']]}
+  ['Insertos e parafusos','Insertos de latão colocados com ferro de solda dão roscas fortes. Projete o furo 0,1–0,2 mm menor que o inserto.']]},
+ {n:'6. Vetorização simples (Inkscape)',h:'4 aulas · iniciante',a:[
+  ['Vetor ou imagem?','Foto e PNG são feitos de pontinhos (pixels) e borram ao aumentar. Vetor (SVG, DXF) é feito de linhas e curvas: fica nítido em qualquer tamanho e é o que o laser e a plotter de recorte entendem.'],
+  ['Transformar imagem em vetor','Baixe o Inkscape (grátis). Arquivo › Importar a imagem, clique nela e abra Caminho › Vetorizar bitmap (Shift+Alt+B). Use "Corte de brilho", marque a prévia ao vivo, ajuste o limite até o desenho ficar limpo e clique Aplicar.'],
+  ['Limpar o desenho','Arraste o vetor criado para o lado e apague a imagem original. Use Caminho › Simplificar (Ctrl+L) para tirar excesso de pontos e a ferramenta de nós (N) para apagar sujeiras. Logos simples, preto e branco, dão o melhor resultado.'],
+  ['Exportar para corte a laser','Deixe as linhas de corte sem preenchimento, com contorno fino (0,01 a 0,1 mm), em vermelho. Confira o tamanho em milímetros e salve como SVG simples ou DXF. Para gravar (preencher), use preenchimento preto.']]}
 ];
 /* sem conta: só a 1ª aula de cada curso. Com conta grátis: tudo, com progresso salvo na planilha */
 const s=sessao.get(), como=sessao.como(), quem=sessao.quem();

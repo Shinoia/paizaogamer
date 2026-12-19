@@ -8,12 +8,23 @@
  *   - trocar senha
  *   - guardar as aulas concluídas nos cursos (aba CURSOS)
  *   - painel do site (admin.html) para ADMIN e SUPREME
+ *   - analisar foto de impressão com a IA Gemini (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0002';
-const VERSAO_SITE = '0004';
-const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso'];
+const VERSAO_PLANILHA = '0003';
+const VERSAO_SITE = '0005';
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
+const CAB_FOTOS = ['Data/hora', 'Nick', 'Impressora', 'Filamento', 'Defeito encontrado', 'Certeza'];
+const LIMITE_FOTOS = 5; // análises por dia para USER (ADMIN e SUPREME sem limite)
+const MODELOS_IA = ['gemini-2.5-flash', 'gemini-2.5-flash-lite']; // se o 1º estiver cheio, tenta o 2º
+const BASES_MARCA = {
+  bambu: ['Bambu Lab Wiki: problemas de qualidade', 'https://wiki.bambulab.com/en/knowledge-sharing/common-print-quality-problem'],
+  prusa: ['Prusa: solução de problemas de impressão', 'https://help.prusa3d.com/category/print-quality-troubleshooting_225'],
+  creality: ['Creality Wiki', 'https://wiki.creality.com/en'],
+  elegoo: ['ELEGOO Wiki: base de conhecimento', 'https://wiki.elegoo.com/en/knowledge-base'],
+  anycubic: ['Anycubic Wiki', 'https://wiki.anycubic.com/en']
+};
 const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
 const COR_CAB = '#0b0b0b', COR_CAB_TXT = '#b8f5d0';
 
@@ -35,13 +46,17 @@ const MANUAL = [
   ['SUPREME', 'Também marca LIBERADO, troca perfil, zera senha, exclui conta e usa Ver como.'],
   ['Zerar senha', 'Gera senha nova de 6 números; passe ao usuário para ele trocar depois.'],
   ['Ver como', 'Abre o site como outro usuário, só para olhar, sem gravar nada.'],
+  ['Foto IA', 'Usuário logado envia foto da peça; a IA Gemini aponta o defeito e a solução.'],
+  ['GEMINI_KEY', 'Configurações do projeto, Propriedades do script: nome GEMINI_KEY, valor a chave do AI Studio.'],
+  ['Limite', 'Cada USER pode analisar 5 fotos por dia; ADMIN e SUPREME não têm limite.'],
+  ['FOTOS', 'Registra cada análise: quem, impressora, filamento e defeito. A foto não é guardada.'],
 ];
 
 /** Única função do menu EXECUTAR: cria ou arruma as abas. */
 function executar() {
   const ss = SpreadsheetApp.getActive();
   const nova = !ss.getSheetByName('LOG');
-  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); abaCursos_(ss);
+  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); abaCursos_(ss); abaFotos_(ss);
   const p1 = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
   if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
   const comEnd = preencheEnderecos_(ss);
@@ -51,7 +66,8 @@ function executar() {
     log_(ss, 'Criado', 'Páginas separadas e login igual Bateu Gabarito');
     log_(ss, 'Planilha', 'Criadas abas LOG, MANUAL, KEY e CURSOS');
   }
-  const msg = 'Abas prontas.' + (comEnd ? ' Endereços preenchidos: ' + comEnd + '.' : '') + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
+  const temChave = !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  const msg = 'Abas prontas.' + (temChave ? ' Chave da IA OK.' : ' Falta a chave GEMINI_KEY para analisar fotos.') + (comEnd ? ' Endereços preenchidos: ' + comEnd + '.' : '') + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
   ss.toast(msg, 'Paizão Gamer', 10);
   Logger.log(msg);
 }
@@ -75,6 +91,7 @@ function trata_(d) {
     else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
     else if (d.acao === 'cursos') r = comTrava_(function () { return salvaCursos_(ss, d); });
     else if (d.acao === 'admin') r = comTrava_(function () { return admin_(ss, d); });
+    else if (d.acao === 'foto') r = foto_(ss, d);
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
     return r;
@@ -310,6 +327,101 @@ function mapaCursos_(ss) {
     if (l[0]) m[String(l[0])] = { feitas: Number(l[1]) || 0, total: Number(l[2]) || 0 };
   });
   return m;
+}
+
+
+// ================= ANÁLISE DE FOTO (IA Gemini) =================
+function abaFotos_(ss) {
+  let sh = ss.getSheetByName('FOTOS');
+  if (sh) return sh;
+  sh = ss.insertSheet('FOTOS', 4);
+  estilo_(sh.getRange(1, 1, 1, CAB_FOTOS.length).setValues([CAB_FOTOS]), true);
+  sh.setFrozenRows(1); sh.setColumnWidth(5, 320);
+  return sh;
+}
+
+function marca_(modelo) {
+  const m = String(modelo || '').toLowerCase();
+  if (/bambu|\b(a1|p1[ps]|x1|h2[ds]|p2s)\b/.test(m)) return 'bambu';
+  if (/prusa|\bmk[34]|core ?one|mini\+?/.test(m)) return 'prusa';
+  if (/creality|ender|\bk[12]\b|k1c|k1 max|k2 plus|cr-?10/.test(m)) return 'creality';
+  if (/elegoo|neptune|centauri/.test(m)) return 'elegoo';
+  if (/anycubic|kobra|vyper/.test(m)) return 'anycubic';
+  return '';
+}
+
+/** Recebe a foto (JPEG em base64), pergunta à IA e devolve defeitos, causas e soluções. A foto não é guardada. */
+function foto_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, login: true, erro: 'Entre na sua conta para analisar fotos.' };
+  const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!chave) return { ok: false, semIa: true, erro: 'A análise de fotos ainda não foi ligada pelo administrador.' };
+  const img = String(d.img || '');
+  if (!/^[A-Za-z0-9+/=]+$/.test(img) || img.length < 1000) return { ok: false, erro: 'Foto inválida. Tente outra.' };
+  if (img.length > 2500000) return { ok: false, erro: 'Foto grande demais.' };
+  const semLimite = u.perfil === 'ADMIN' || u.perfil === 'SUPREME';
+  const hoje = dataHoje_();
+  let usadas = 0;
+  const marcaHoje = String(u.sh.getRange(u.linha, u.col['Fotos hoje']).getValue() || '').split('|');
+  if (marcaHoje[0] === hoje) usadas = parseInt(marcaHoje[1], 10) || 0;
+  if (!semLimite && usadas >= LIMITE_FOTOS) return { ok: false, erro: 'Você já usou as ' + LIMITE_FOTOS + ' análises de hoje. Volte amanhã.' };
+
+  const modelo = String(d.modelo || '').slice(0, 60), fil = String(d.filamento || '').slice(0, 30), nota = String(d.nota || '').slice(0, 400);
+  const prompt = [
+    'Você é técnico experiente em impressão 3D FDM e resina, e conhece os manuais e guias oficiais de solução de problemas',
+    'dos fabricantes (Bambu Lab, Prusa, Creality, Elegoo, Anycubic, Sovol, Flashforge, QIDI, Artillery, Voron e outros).',
+    'Analise a foto da peça impressa ou da impressora e identifique os defeitos visíveis.',
+    'Impressora: ' + (modelo || 'não informada') + '. Filamento: ' + (fil || 'não informado') + '. Observação do usuário: ' + (nota || 'nenhuma') + '.',
+    'Regras: escreva em português do Brasil simples, para leigos. Liste no máximo 3 defeitos, do mais provável ao menos provável.',
+    'Para cada solução, diga onde mexer (na impressora ou no fatiador, com o nome da opção) e valores típicos quando fizer sentido.',
+    'Se souber a orientação específica do fabricante para essa impressora, use-a. Não invente códigos de erro nem peças.',
+    'Se a foto não mostrar uma impressão 3D ou estiver ruim demais para avaliar, marque e_impressao_3d como false e explique em resumo.',
+    'Certeza: alta, média ou baixa.'
+  ].join(' ');
+  const schema = { type: 'OBJECT', properties: {
+    e_impressao_3d: { type: 'BOOLEAN' },
+    resumo: { type: 'STRING' },
+    defeitos: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+      nome: { type: 'STRING' }, certeza: { type: 'STRING' }, o_que_vejo: { type: 'STRING' },
+      causas: { type: 'ARRAY', items: { type: 'STRING' } },
+      solucoes: { type: 'ARRAY', items: { type: 'OBJECT', properties: { passo: { type: 'STRING' }, onde: { type: 'STRING' } }, required: ['passo'] } }
+    }, required: ['nome', 'certeza', 'causas', 'solucoes'] } },
+    dica_final: { type: 'STRING' }
+  }, required: ['e_impressao_3d', 'resumo', 'defeitos'] };
+  const corpo = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: img } }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } };
+
+  let analise = null, ultimoErro = '';
+  for (let i = 0; i < MODELOS_IA.length && !analise; i++) {
+    try {
+      const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELOS_IA[i] + ':generateContent', {
+        method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave },
+        payload: JSON.stringify(corpo), muteHttpExceptions: true });
+      const cod = r.getResponseCode();
+      if (cod !== 200) { ultimoErro = 'IA respondeu ' + cod; continue; }
+      const j = JSON.parse(r.getContentText());
+      const txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts ? j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+      analise = JSON.parse(txt);
+    } catch (err) { ultimoErro = err.message; }
+  }
+  if (!analise) return { ok: false, erro: 'A IA não conseguiu analisar agora (' + ultimoErro + '). Tente de novo em alguns minutos.' };
+
+  usadas++;
+  u.sh.getRange(u.linha, u.col['Fotos hoje']).setNumberFormat('@').setValue(hoje + '|' + usadas);
+  const principal = analise.defeitos && analise.defeitos[0] ? analise.defeitos[0] : { nome: analise.e_impressao_3d ? 'nenhum' : 'foto sem impressão', certeza: '' };
+  comTrava_(function () {
+    const sh = abaFotos_(ss);
+    sh.insertRowBefore(2);
+    estilo_(sh.getRange(2, 1, 1, CAB_FOTOS.length).setNumberFormat('@')
+      .setValues([[agora_(), u.nick, modelo, fil, String(principal.nome).slice(0, 80), String(principal.certeza || '')]]), false).setBackground(null);
+  });
+  const mk = marca_(modelo);
+  return { ok: true, analise: analise, base: mk ? BASES_MARCA[mk] : BASES_MARCA.prusa, baseGeral: !mk,
+    restantes: semLimite ? null : Math.max(0, LIMITE_FOTOS - usadas) };
+}
+
+function dataHoje_() {
+  return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
 }
 
 // ================= ENDEREÇO PELO CEP =================

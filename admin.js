@@ -1,6 +1,6 @@
 /* Paizão Gamer — Painel (ADMIN e SUPREME) */
 {
-const CURSOS = [['Primeiros passos', 5], ['Calibração', 5], ['Modelagem no Tinkercad', 4], ['Fatiador avançado', 4], ['Materiais e acabamento', 4]];
+const CURSOS = [['Primeiros passos', 5], ['Calibração', 5], ['Modelagem no Tinkercad', 4], ['Fatiador avançado', 4], ['Materiais e acabamento', 4], ['Vetorização simples', 4]];
 const s = sessao.get();
 const box = $('#pn');
 let dados = null, sel = null, filtro = '';
