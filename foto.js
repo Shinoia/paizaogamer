@@ -57,7 +57,7 @@ async function envia(ev) {
   if (!foto64) { msg.textContent = 'Escolha uma foto primeiro.'; return; }
   const modelo = $('#ft-mod').value.trim();
   ls.set('ftModelo', modelo);
-  $('#ft-ok').disabled = true; msg.textContent = 'Analisando… pode levar até 30 segundos.';
+  $('#ft-ok').disabled = true; msg.textContent = 'Analisando… pode levar até 1 minuto.';
   $('#ft-res').innerHTML = '';
   const r = await api({ acao: 'foto', nick: s.nick, codigo: s.codigo, img: foto64, modelo, filamento: $('#ft-fil').value, nota: $('#ft-nota').value.trim() });
   $('#ft-ok').disabled = false;
