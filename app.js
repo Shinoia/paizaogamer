@@ -1,11 +1,11 @@
-/* Paizão Gamer — app.js (todas as páginas)
+/* Ajuda Paizão — app.js (todas as páginas)
    Site: GitHub Pages | Login e progresso dos cursos: Apps Script + planilha Google */
 'use strict';
 
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0008';
+const VERSAO_SITE = '0009';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -70,7 +70,7 @@ function montaTopo() {
   if (!el) return;
   const atual = location.pathname.split('/').pop() || 'index.html';
   el.innerHTML = `<a class="pular" href="#conteudo">Pular para o conteúdo</a><div class="wrap">
-    <a class="logo" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 2h16v8l-5 6h-6l-5-6z" fill="currentColor"/><path d="M11 16h4l-2 4z" fill="currentColor"/><rect x="2" y="22" width="22" height="3" rx="1" fill="#2bbf6a"/></svg>Paizão Gamer</a>
+    <a class="logo" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 2h16v8l-5 6h-6l-5-6z" fill="currentColor"/><path d="M11 16h4l-2 4z" fill="currentColor"/><rect x="2" y="22" width="22" height="3" rx="1" fill="#2bbf6a"/></svg>Ajuda Paizão</a>
     <nav aria-label="Páginas">${PAGINAS.map(([h, t]) => `<a href="${h}"${h === atual ? ' class="ativo" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
     <div id="login"></div></div>`;
 }

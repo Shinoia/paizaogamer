@@ -1,4 +1,4 @@
-/* Paizão Gamer — Ferramentas */
+/* Ajuda Paizão — Ferramentas */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

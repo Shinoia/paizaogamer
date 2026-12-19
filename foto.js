@@ -1,4 +1,4 @@
-/* Paizão Gamer — Analisar foto (IA Gemini via planilha) */
+/* Ajuda Paizão — Analisar foto (IA Gemini via planilha) */
 {
 const s = sessao.get();
 const area = $('#ft');

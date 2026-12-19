@@ -1,4 +1,4 @@
-/* Paizão Gamer — Caixa laser */
+/* Ajuda Paizão — Caixa laser */
 {
 const $=i=>document.getElementById(i),num=i=>parseFloat($(i).value)||0;
 const f2=v=>(Math.round(v*1000)/1000);

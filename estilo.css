@@ -1,4 +1,4 @@
-/* Paizão Gamer — estilo único de todas as páginas */
+/* Ajuda Paizão — estilo único de todas as páginas */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mut:light-dark(#555,#a8a8a8);--line:light-dark(#0b0b0b,#f2f2f2);--soft:light-dark(#f3f3f3,#181818);--mint:#b8f5d0;--verde:#2bbf6a;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--bad:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
