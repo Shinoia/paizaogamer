@@ -10,7 +10,7 @@
  *   - painel do site (admin.html) para ADMIN e SUPREME
  *   - analisar foto de impressão com a IA Gemini (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0004';
+const VERSAO_PLANILHA = '0005';
 const VERSAO_SITE = '0005';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
@@ -373,7 +373,7 @@ function foto_(ss, d) {
     'dos fabricantes (Bambu Lab, Prusa, Creality, Elegoo, Anycubic, Sovol, Flashforge, QIDI, Artillery, Voron e outros).',
     'Analise a foto da peça impressa ou da impressora e identifique os defeitos visíveis.',
     'Impressora: ' + (modelo || 'não informada') + '. Filamento: ' + (fil || 'não informado') + '. Observação do usuário: ' + (nota || 'nenhuma') + '.',
-    'Regras: escreva em português do Brasil simples, para leigos. Liste no máximo 3 defeitos, do mais provável ao menos provável.',
+    'Regras: escreva em português do Brasil simples, para leigos, com acentuação correta (ç, ã, é, ó etc.). Liste no máximo 3 defeitos, do mais provável ao menos provável.',
     'Para cada solução, diga onde mexer (na impressora ou no fatiador, com o nome da opção) e valores típicos quando fizer sentido.',
     'Se souber a orientação específica do fabricante para essa impressora, use-a. Não invente códigos de erro nem peças.',
     'Se a foto não mostrar uma impressão 3D ou estiver ruim demais para avaliar, marque e_impressao_3d como false e explique em resumo.',
