@@ -10,14 +10,15 @@
  *   - painel do site (admin.html) para ADMIN e SUPREME
  *   - analisar foto de impressão com a IA Gemini (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0003';
+const VERSAO_PLANILHA = '0004';
 const VERSAO_SITE = '0005';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
 const CAB_FOTOS = ['Data/hora', 'Nick', 'Impressora', 'Filamento', 'Defeito encontrado', 'Certeza'];
 const LIMITE_FOTOS = 5; // análises por dia para USER (ADMIN e SUPREME sem limite)
-const MODELOS_IA = ['gemini-2.5-flash', 'gemini-2.5-flash-lite']; // se o 1º estiver cheio, tenta o 2º
+// tenta na ordem; se um não existir ou estiver sem cota, passa para o próximo
+const MODELOS_IA = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
 const BASES_MARCA = {
   bambu: ['Bambu Lab Wiki: problemas de qualidade', 'https://wiki.bambulab.com/en/knowledge-sharing/common-print-quality-problem'],
   prusa: ['Prusa: solução de problemas de impressão', 'https://help.prusa3d.com/category/print-quality-troubleshooting_225'],
@@ -398,7 +399,7 @@ function foto_(ss, d) {
         method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': chave },
         payload: JSON.stringify(corpo), muteHttpExceptions: true });
       const cod = r.getResponseCode();
-      if (cod !== 200) { ultimoErro = 'IA respondeu ' + cod; continue; }
+      if (cod !== 200) { ultimoErro = 'IA respondeu ' + cod + ' em ' + MODELOS_IA[i]; continue; }
       const j = JSON.parse(r.getContentText());
       const txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts ? j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('') : '';
       analise = JSON.parse(txt);
