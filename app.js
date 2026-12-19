@@ -1,0 +1,220 @@
+/* Paizão Gamer — app.js (todas as páginas)
+   Site: GitHub Pages | Login e progresso dos cursos: Apps Script + planilha Google */
+'use strict';
+
+// ====== CONFIGURAÇÃO ======
+// Cole aqui a URL do app da web do Apps Script (termina em /exec)
+const API_URL = '';
+const VERSAO_SITE = '0002';
+
+// ====== UTILIDADES ======
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem('pg_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pg_' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } },
+  del(k) { try { localStorage.removeItem('pg_' + k); } catch (e) { /* idem */ } },
+};
+
+// ====== MÁSCARAS (cadastro) ======
+const soDigitos = (v) => String(v || '').replace(/\D/g, '');
+function fmtTel(v) { // (xx)xxx.xxx.xxx
+  const d = soDigitos(v).slice(0, 11);
+  let o = '';
+  if (d.length) o = '(' + d.slice(0, 2);
+  if (d.length >= 2) o += ')';
+  if (d.length > 2) o += d.slice(2, 5);
+  if (d.length > 5) o += '.' + d.slice(5, 8);
+  if (d.length > 8) o += '.' + d.slice(8, 11);
+  return o;
+}
+function fmtCep(v) { // xxx.xx-xxx
+  const d = soDigitos(v).slice(0, 8);
+  let o = d.slice(0, 3);
+  if (d.length > 3) o += '.' + d.slice(3, 5);
+  if (d.length > 5) o += '-' + d.slice(5, 8);
+  return o;
+}
+function mascara(input, fmt) {
+  if (!input) return;
+  input.addEventListener('input', () => { input.value = fmt(input.value); });
+  input.addEventListener('keypress', (ev) => { if (ev.key.length === 1 && !/\d/.test(ev.key)) ev.preventDefault(); });
+}
+
+// ====== API (planilha) ======
+async function api(dados) {
+  if (!API_URL) return { ok: false, erro: 'Login ainda não ligado à planilha.' };
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(dados) });
+    const j = await r.json();
+    if (j.versaoPlanilha) { ls.set('versaoPlanilha', j.versaoPlanilha); rodape(); }
+    return j;
+  } catch (e) { return { ok: false, erro: 'Sem conexão com a planilha. Tente de novo.' }; }
+}
+
+const sessao = {
+  get() { return ls.get('sessao', null); },
+  set(s) { ls.set('sessao', s); },
+  admin() { const s = this.get(); return !!(s && (s.perfil === 'ADMIN' || s.perfil === 'SUPREME')); },
+  sair() { ls.del('sessao'); },
+};
+
+// ====== TOPO E RODAPÉ (iguais em todas as páginas) ======
+const PAGINAS = [['assistente.html', 'Assistente'], ['cursos.html', 'Cursos'], ['ferramentas.html', 'Ferramentas'], ['caixa.html', 'Caixa laser']];
+function montaTopo() {
+  const el = $('#topo');
+  if (!el) return;
+  const atual = location.pathname.split('/').pop() || 'index.html';
+  el.innerHTML = `<a class="pular" href="#conteudo">Pular para o conteúdo</a><div class="wrap">
+    <a class="logo" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 2h16v8l-5 6h-6l-5-6z" fill="currentColor"/><path d="M11 16h4l-2 4z" fill="currentColor"/><rect x="2" y="22" width="22" height="3" rx="1" fill="#2bbf6a"/></svg>Paizão Gamer</a>
+    <nav aria-label="Páginas">${PAGINAS.map(([h, t]) => `<a href="${h}"${h === atual ? ' class="ativo" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    <div id="login"></div></div>`;
+}
+function montaRodape() {
+  const el = $('#rodape');
+  if (!el) return;
+  el.innerHTML = `<div class="wrap"><span>Recomendações são ponto de partida: confira o rolo e o manual da sua máquina. · <a href="privacidade.html">Privacidade</a></span><span id="versao"></span></div>`;
+  rodape();
+}
+function rodape() {
+  const el = $('#versao');
+  if (el) el.textContent = `SI v${VERSAO_SITE} - PLA v${ls.get('versaoPlanilha', '----')}`;
+}
+
+// ====== LOGIN / CADASTRO ======
+function montaLogin() {
+  const box = $('#login');
+  if (!box) return;
+  const s = sessao.get();
+  if (s) {
+    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span>${sessao.admin() ? ' <span class="selo">' + esc(s.perfil) + '</span>' : ''} <button class="link" id="troca-senha">Trocar senha</button> <button class="link" id="sair">Sair</button>`;
+    $('#sair').onclick = () => { sessao.sair(); location.reload(); };
+    $('#troca-senha').onclick = abreTrocaSenha;
+    return;
+  }
+  box.innerHTML = '<button id="abre-login">Entrar</button> <button id="abre-cad" class="ghost">Criar conta</button>';
+  $('#abre-login').onclick = () => abreModal('entrar');
+  $('#abre-cad').onclick = () => abreModal('cadastro');
+}
+
+// Caixa "Mostrar senha"
+document.addEventListener('change', (ev) => {
+  const c = ev.target;
+  if (!c.matches || !c.matches('input[data-mostra]')) return;
+  document.querySelectorAll(c.dataset.mostra).forEach((i) => { i.type = c.checked ? 'text' : 'password'; });
+});
+
+function janela(html) {
+  let m = $('#modal');
+  if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = '<div class="fundo-modal"></div>' + html;
+  m.hidden = false;
+  const fecha = () => { m.hidden = true; };
+  m.querySelector('.fechar').onclick = fecha;
+  m.querySelector('.fundo-modal').onclick = fecha;
+  m.onkeydown = (ev) => { if (ev.key === 'Escape') fecha(); };
+  return { m, fecha };
+}
+
+function abreTrocaSenha() {
+  const s = sessao.get();
+  if (!s) return;
+  const { m, fecha } = janela(`<form class="caixa" id="f-senha" novalidate role="dialog" aria-modal="true" aria-labelledby="ts-tit">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2 id="ts-tit">Trocar senha</h2>
+    <label>Senha atual <input id="ts-atual" type="password" maxlength="20" autocomplete="current-password" required></label>
+    <label>Nova senha <input id="ts-nova" type="password" maxlength="20" autocomplete="new-password" required></label>
+    <label>Repita a nova senha <input id="ts-nova2" type="password" maxlength="20" autocomplete="new-password" required></label>
+    <label class="ver-senha"><input type="checkbox" data-mostra="#ts-atual,#ts-nova,#ts-nova2"> Mostrar senhas</label>
+    <span class="msg" role="status" aria-live="polite"></span>
+    <button type="submit">Trocar senha</button></form>`);
+  $('#ts-atual').focus();
+  const msg = m.querySelector('.msg');
+  $('#f-senha').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const atual = $('#ts-atual').value.trim(), nova = $('#ts-nova').value.trim();
+    msg.className = 'msg';
+    if (!atual) { msg.textContent = 'Digite a senha atual.'; return; }
+    if (nova.length < 4) { msg.textContent = 'Nova senha: pelo menos 4 caracteres.'; return; }
+    if (nova !== $('#ts-nova2').value.trim()) { msg.textContent = 'As duas novas senhas não são iguais.'; return; }
+    if (nova === atual) { msg.textContent = 'A nova senha precisa ser diferente da atual.'; return; }
+    const bt = m.querySelector('button[type=submit]'); bt.disabled = true; msg.textContent = 'Trocando…';
+    const r = await api({ acao: 'senha', nick: s.nick, codigo: atual, nova });
+    bt.disabled = false;
+    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
+    const s2 = sessao.get(); s2.codigo = nova; sessao.set(s2);
+    msg.className = 'msg ok'; msg.textContent = '✔ Senha trocada!';
+    bt.textContent = 'Fechar'; bt.onclick = (e) => { e.preventDefault(); fecha(); };
+  };
+}
+
+function abreModal(modo) {
+  const cad = modo === 'cadastro';
+  const { fecha } = janela(`<form class="caixa" id="f-conta" novalidate role="dialog" aria-modal="true" aria-labelledby="c-tit">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2 id="c-tit">${cad ? 'Criar conta grátis' : 'Entrar'}</h2>
+    <label>Nick <input id="c-nick" maxlength="20" autocomplete="username" required></label>
+    <label>Senha <input id="c-cod" type="password" maxlength="20" autocomplete="${cad ? 'new-password' : 'current-password'}" required></label>
+    <label class="ver-senha"><input type="checkbox" data-mostra="#c-cod"> Mostrar senha</label>
+    ${cad ? `
+    <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
+    <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
+    <label>E-mail <input id="c-email" type="email" maxlength="80" autocomplete="email" required></label>
+    <div class="linha2">
+      <label>CEP <input id="c-cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="000.00-000" required></label>
+      <label>Número <input id="c-num" maxlength="6" inputmode="numeric" required></label>
+    </div>
+    <span id="c-end" class="end"></span>
+    <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
+    <button id="c-ok" type="submit">${cad ? 'Criar conta' : 'Entrar'}</button>
+    <span id="c-msg" role="status" aria-live="polite"></span>
+    <p class="troca">${cad ? 'Já tem conta? <a href="#" id="c-troca">Entrar</a>' : 'Novo por aqui? <a href="#" id="c-troca">Criar conta</a>'}</p>
+  </form>`);
+  if (cad) {
+    mascara($('#c-tel'), fmtTel); mascara($('#c-cep'), fmtCep); mascara($('#c-num'), soDigitos);
+    $('#c-cep').addEventListener('input', async () => {
+      const cep = soDigitos($('#c-cep').value), out = $('#c-end');
+      if (cep.length !== 8) { out.textContent = ''; return; }
+      out.textContent = 'Buscando endereço…';
+      try {
+        const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+        out.textContent = j.erro ? 'CEP não encontrado.' : [j.logradouro, j.bairro, `${j.localidade} - ${j.uf}`].filter(Boolean).join(', ');
+      } catch (e) { out.textContent = ''; }
+    });
+  }
+  $('#c-troca').onclick = (ev) => { ev.preventDefault(); abreModal(cad ? 'entrar' : 'cadastro'); };
+  $('#c-nick').focus();
+  $('#f-conta').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const msg = $('#c-msg');
+    const d = { acao: 'login', nick: $('#c-nick').value.trim(), codigo: $('#c-cod').value.trim() };
+    if (cad && !/^[A-Za-z0-9_]{3,20}$/.test(d.nick)) { msg.textContent = 'Nick: 3 a 20 letras, números ou _.'; return; }
+    if (!d.nick) { msg.textContent = 'Informe o nick.'; return; }
+    if (d.codigo.length < 4) { msg.textContent = 'Senha: pelo menos 4 caracteres.'; return; }
+    if (cad) {
+      Object.assign(d, { cadastro: true, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
+        cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
+      if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
+      if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { msg.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
+      if (!/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
+      if (!/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
+      if (!d.aceite) { msg.textContent = 'Marque o aceite da Política de Privacidade.'; return; }
+    }
+    $('#c-ok').disabled = true; msg.textContent = cad ? 'Criando conta…' : 'Entrando…';
+    const r = await api(d);
+    $('#c-ok').disabled = false;
+    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
+    sessao.set({ nick: d.nick, codigo: d.codigo, perfil: r.perfil });
+    ls.set('cursosRemoto', r.cursos || '');
+    fecha();
+    location.reload();
+  };
+}
+
+// ====== INÍCIO DE TODA PÁGINA ======
+montaTopo();
+montaRodape();
+montaLogin();
+document.querySelectorAll('[data-cadastro]').forEach((b) => { b.onclick = () => abreModal('cadastro'); });
+document.querySelectorAll('[data-entrar]').forEach((b) => { b.onclick = () => abreModal('entrar'); });

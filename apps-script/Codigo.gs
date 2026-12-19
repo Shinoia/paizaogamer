@@ -1,0 +1,348 @@
+/**
+ * Paizão Gamer — Apps Script da planilha
+ * Menu EXECUTAR: só a função "executar" (as outras terminam com _).
+ * doGet/doPost precisam ter esse nome para o app da web funcionar.
+ *
+ * O site usa a planilha para:
+ *   - login e cadastro (aba KEY, usuários do site abaixo da linha 20)
+ *   - trocar senha
+ *   - guardar as aulas concluídas nos cursos (aba CURSOS)
+ */
+const VERSAO_PLANILHA = '0001';
+const VERSAO_SITE = '0002';
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso'];
+const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
+const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
+const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
+const COR_CAB = '#0b0b0b', COR_CAB_TXT = '#b8f5d0';
+
+const MANUAL = [
+  ['Executar', 'No Apps Script, escolha executar e clique em Executar para criar ou arrumar as abas.'],
+  ['Publicar', 'Implantar, Nova implantação, App da web, acesso Qualquer pessoa; copie a URL terminada em exec.'],
+  ['Nova versão', 'Depois de mudar o código: Implantar, Gerenciar implantações, editar, Nova versão, Implantar.'],
+  ['URL no site', 'Cole a URL do app da web na linha API_URL do arquivo app.js do GitHub.'],
+  ['LOG', 'Cada alteração do site e da planilha fica registrada aqui, a mais nova no topo.'],
+  ['KEY', 'Linhas 2 e 3: TÉCNICA e shino. Contas criadas no site entram abaixo da linha 20.'],
+  ['Perfil', 'SUPREME tem acesso total; ADMIN administra; USER é a conta comum criada pelo site.'],
+  ['LIBERADO', 'Coluna reservada para liberar conteúdo extra no futuro; marque com X.'],
+  ['Senha', 'O usuário troca a própria senha no site; você pode trocar direto na coluna B.'],
+  ['Endereço', 'Cidade e estado são preenchidos pelo CEP; rode executar para completar os que faltarem.'],
+  ['CURSOS', 'Mostra quantas aulas cada usuário concluiu; atualiza sozinha quando ele marca uma aula.'],
+  ['Versão', 'O rodapé do site mostra SI v (site) e PLA v (planilha).'],
+];
+
+/** Única função do menu EXECUTAR: cria ou arruma as abas. */
+function executar() {
+  const ss = SpreadsheetApp.getActive();
+  const nova = !ss.getSheetByName('LOG');
+  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); abaCursos_(ss);
+  const p1 = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
+  if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
+  const comEnd = preencheEnderecos_(ss);
+  formataTudo_(ss);
+  if (nova) {
+    log_(ss, 'Pedido', 'Site 3D com assistente, cursos, ferramentas e login');
+    log_(ss, 'Criado', 'Páginas separadas e login igual Bateu Gabarito');
+    log_(ss, 'Planilha', 'Criadas abas LOG, MANUAL, KEY e CURSOS');
+  }
+  const msg = 'Abas prontas.' + (comEnd ? ' Endereços preenchidos: ' + comEnd + '.' : '') + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
+  ss.toast(msg, 'Paizão Gamer', 10);
+  Logger.log(msg);
+}
+
+// ================= APP DA WEB =================
+function doGet(e) {
+  return resposta_(trata_((e && e.parameter) || {}));
+}
+
+function doPost(e) {
+  let dados = {};
+  try { dados = JSON.parse(e.postData.contents); } catch (err) { return resposta_({ ok: false, erro: 'Pedido inválido.' }); }
+  return resposta_(trata_(dados));
+}
+
+function trata_(d) {
+  try {
+    const ss = SpreadsheetApp.getActive();
+    let r;
+    if (d.acao === 'login') r = comTrava_(function () { return login_(ss, d); });
+    else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
+    else if (d.acao === 'cursos') r = comTrava_(function () { return salvaCursos_(ss, d); });
+    else r = { ok: true };
+    r.versaoPlanilha = VERSAO_PLANILHA;
+    return r;
+  } catch (err) {
+    return { ok: false, erro: 'Erro na planilha: ' + err.message, versaoPlanilha: VERSAO_PLANILHA };
+  }
+}
+
+function comTrava_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function resposta_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ================= USUÁRIOS (aba KEY) =================
+function criaKey_(ss) {
+  let sh = ss.getSheetByName('KEY');
+  if (sh) return sh;
+  sh = ss.insertSheet('KEY', 2);
+  estilo_(sh.getRange(1, 1, 1, CAB_KEY.length).setValues([CAB_KEY]), true);
+  sh.getRange(2, 1, 2, 3).setValues([['TÉCNICA', '', 'SUPREME'], ['shino', '', 'ADMIN']]);
+  sh.getRange(LINHA_USUARIOS_KEY - 1, 1).setValue('— usuários do site abaixo —').setFontColor('#6b7280');
+  sh.getRange('A:N').setNumberFormat('@');
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+function colunasKey_(sh) {
+  const ult = Math.max(sh.getLastColumn(), 1);
+  let cab = sh.getRange(1, 1, 1, ult).getValues()[0].map(String);
+  const faltam = CAB_KEY.filter(function (c) { return cab.indexOf(c) < 0; });
+  if (faltam.length) {
+    estilo_(sh.getRange(1, cab.length + 1, 1, faltam.length).setValues([faltam]), true);
+    cab = cab.concat(faltam);
+  }
+  const m = {};
+  cab.forEach(function (c, i) { if (c) m[c] = i + 1; });
+  return m;
+}
+
+function acharUsuario_(ss, nick) {
+  const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+  if (n < 2 || !nick) return null;
+  const vals = sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][col['Usuário'] - 1]) === nick) {
+      const l = vals[i];
+      const pega = function (c) { const v = l[col[c] - 1]; return v == null ? '' : String(v); };
+      return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: (pega('Perfil') || 'USER').toUpperCase(),
+        liberado: pega('LIBERADO').trim().toUpperCase() === 'X' };
+    }
+  }
+  return null;
+}
+
+function usuarioPorTel_(ss, tel) {
+  const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+  if (n < 2 || !tel) return null;
+  const vals = sh.getRange(2, col['Celular'], n - 1, 1).getValues();
+  for (let i = 0; i < vals.length; i++) if (tel_(vals[i][0]) === tel) return i + 2;
+  return null;
+}
+
+function autentica_(ss, d) {
+  const u = acharUsuario_(ss, String(d.nick || '').trim());
+  if (!u || u.codigo !== String(d.codigo || '').trim()) return null;
+  return u;
+}
+
+function login_(ss, d) {
+  const nick = String(d.nick || '').trim(), codigo = String(d.codigo || '').trim();
+  if (d.cadastro && !/^[A-Za-z0-9_]{3,20}$/.test(nick)) return { ok: false, erro: 'Nick: 3 a 20 letras, números ou _.' };
+  if (!nick) return { ok: false, erro: 'Informe o nick.' };
+  if (codigo.length < 4) return { ok: false, erro: 'Senha precisa de pelo menos 4 caracteres.' };
+  let u = acharUsuario_(ss, nick);
+  if (d.cadastro) {
+    if (u) return { ok: false, erro: 'Este nick já existe. Escolha outro ou use Entrar.' };
+    const nome = String(d.nome || '').trim(), tel = String(d.telefone || '').replace(/\D/g, ''),
+      email = String(d.email || '').trim(), cep = String(d.cep || '').replace(/\D/g, ''), num = String(d.numero || '').trim();
+    if (nome.split(/\s+/).length < 2) return { ok: false, erro: 'Informe nome e sobrenome.' };
+    if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(String(d.telefone || '').trim())) return { ok: false, erro: 'Telefone no formato (xx)xxx.xxx.xxx.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail precisa ter @ (ex.: nome@email.com).' };
+    if (!/^\d{3}\.\d{2}-\d{3}$/.test(String(d.cep || '').trim())) return { ok: false, erro: 'CEP no formato xxx.xx-xxx.' };
+    if (!/^\d{1,6}$/.test(num)) return { ok: false, erro: 'Número do endereço: só números.' };
+    if (!d.aceite) return { ok: false, erro: 'É preciso aceitar a Política de Privacidade.' };
+    if (usuarioPorTel_(ss, tel)) return { ok: false, erro: 'Já existe uma conta com este telefone.' };
+    const end = buscaCep_(cep);
+    if (end && end.inexistente) return { ok: false, erro: 'CEP não encontrado. Confira os números.' };
+    const sh = criaKey_(ss), col = colunasKey_(sh);
+    if (sh.getMaxRows() < LINHA_USUARIOS_KEY) sh.insertRowsAfter(sh.getMaxRows(), LINHA_USUARIOS_KEY - sh.getMaxRows());
+    sh.insertRowBefore(LINHA_USUARIOS_KEY); // novo usuário no topo da lista
+    const linha = new Array(sh.getLastColumn()).fill('');
+    const poe = function (c, v) { linha[col[c] - 1] = v; };
+    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', 'USER'); poe('Celular', fmtTel_(tel));
+    poe('Criado em', agora_()); poe('Último acesso', agora_());
+    poe('Nome', nome); poe('E-mail', email); poe('CEP', fmtCep_(cep)); poe('Número', num);
+    if (end && !end.inexistente) { poe('Endereço', end.endereco); poe('Bairro', end.bairro); poe('Cidade', end.cidade); poe('UF', end.uf); }
+    estilo_(sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]), false).setBackground(null);
+    log_(ss, 'Planilha', 'Novo usuário ' + nick + ' cadastrado pelo site');
+    u = acharUsuario_(ss, nick);
+  } else if (!u || u.codigo !== codigo) {
+    return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
+  } else {
+    u.sh.getRange(u.linha, u.col['Último acesso']).setNumberFormat('@').setValue(agora_());
+  }
+  return { ok: true, perfil: u.perfil, liberado: u.liberado, cursos: cursosDe_(ss, nick) };
+}
+
+/** Troca a senha: só grava se a senha atual (d.codigo) estiver certa. */
+function trocaSenha_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, erro: 'Senha atual errada. A senha não foi trocada.' };
+  const nova = String(d.nova || '').trim();
+  if (nova.length < 4 || nova.length > 20) return { ok: false, erro: 'Nova senha: de 4 a 20 caracteres.' };
+  if (nova === u.codigo) return { ok: false, erro: 'A nova senha precisa ser diferente da atual.' };
+  u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
+  log_(ss, 'Planilha', 'Usuário ' + u.nick + ' trocou a senha pelo site');
+  return { ok: true };
+}
+
+// ================= CURSOS =================
+function abaCursos_(ss) {
+  let sh = ss.getSheetByName('CURSOS');
+  if (sh) return sh;
+  sh = ss.insertSheet('CURSOS', 3);
+  estilo_(sh.getRange(1, 1, 1, CAB_CURSOS.length).setValues([CAB_CURSOS]), true);
+  sh.setFrozenRows(1); sh.setColumnWidth(5, 320);
+  return sh;
+}
+
+function cursosDe_(ss, nick) {
+  const sh = abaCursos_(ss);
+  const achado = sh.getRange('A:A').createTextFinder(nick).matchEntireCell(true).matchCase(true).findNext();
+  return achado && achado.getRow() > 1 ? String(sh.getRange(achado.getRow(), 5).getValue()) : '';
+}
+
+/** Grava as aulas concluídas (lista "curso-aula" separada por vírgula). */
+function salvaCursos_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  const lista = String(d.feitas || '').split(',').filter(function (x) { return /^\d{1,2}-\d{1,2}$/.test(x); }).slice(0, 500);
+  const total = Math.max(1, Math.min(500, parseInt(d.total, 10) || 1));
+  const linha = [u.nick, lista.length, total, Math.round(lista.length / total * 100) + '%', lista.join(','), agora_()];
+  const sh = abaCursos_(ss);
+  const achado = sh.getRange('A:A').createTextFinder(u.nick).matchEntireCell(true).matchCase(true).findNext();
+  let r;
+  if (achado && achado.getRow() > 1) r = achado.getRow();
+  else { sh.insertRowBefore(2); r = 2; } // usuário novo no topo
+  estilo_(sh.getRange(r, 1, 1, linha.length).setNumberFormat('@').setValues([linha]), false).setBackground(null);
+  return { ok: true };
+}
+
+// ================= ENDEREÇO PELO CEP =================
+/** Busca o endereço do CEP (ViaCEP; se falhar, BrasilAPI). null = serviço fora do ar. */
+function buscaCep_(cep) {
+  cep = String(cep || '').replace(/\D/g, '');
+  if (cep.length !== 8) return { inexistente: true };
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('cep-' + cep);
+  if (c) return JSON.parse(c);
+  let r = null;
+  try {
+    const v = UrlFetchApp.fetch('https://viacep.com.br/ws/' + cep + '/json/', { muteHttpExceptions: true });
+    if (v.getResponseCode() === 200) {
+      const j = JSON.parse(v.getContentText());
+      r = j.erro ? { inexistente: true } : { endereco: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade || '', uf: j.uf || '' };
+    } else if (v.getResponseCode() === 400) r = { inexistente: true };
+  } catch (err) { r = null; }
+  if (!r) {
+    try {
+      const b = UrlFetchApp.fetch('https://brasilapi.com.br/api/cep/v1/' + cep, { muteHttpExceptions: true });
+      if (b.getResponseCode() === 200) {
+        const j = JSON.parse(b.getContentText());
+        r = { endereco: j.street || '', bairro: j.neighborhood || '', cidade: j.city || '', uf: j.state || '' };
+      } else if (b.getResponseCode() === 404) r = { inexistente: true };
+    } catch (err) { r = null; }
+  }
+  if (r) cache.put('cep-' + cep, JSON.stringify(r), 21600);
+  return r;
+}
+
+/** Preenche Endereço/Bairro/Cidade/UF de quem tem CEP e ainda está sem cidade. */
+function preencheEnderecos_(ss) {
+  const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+  if (n < 2) return 0;
+  const vals = sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues();
+  let feitos = 0;
+  vals.forEach(function (l, i) {
+    const cep = String(l[col['CEP'] - 1] || '').replace(/\D/g, '');
+    if (cep.length !== 8 || String(l[col['Cidade'] - 1] || '')) return;
+    const e = buscaCep_(cep);
+    if (!e || e.inexistente) return;
+    const lin = i + 2;
+    sh.getRange(lin, col['Endereço'], 1, 4).setValues([[e.endereco, e.bairro, e.cidade, e.uf]]);
+    feitos++;
+  });
+  return feitos;
+}
+
+// ================= LOG E MANUAL =================
+function criaLog_(ss) {
+  let sh = ss.getSheetByName('LOG');
+  if (!sh) {
+    sh = ss.insertSheet('LOG', 0);
+    estilo_(sh.getRange(1, 1, 1, 4).setValues([['Data/hora', 'Versão', 'Tipo', 'Descrição']]), true);
+    sh.setFrozenRows(1); sh.setColumnWidth(4, 420);
+  }
+  return sh;
+}
+
+function criaManual_(ss) {
+  let sh = ss.getSheetByName('MANUAL');
+  if (!sh) {
+    sh = ss.insertSheet('MANUAL', 1);
+    sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 600); sh.setFrozenRows(1);
+  }
+  sh.clearContents();
+  sh.getRange(1, 1, 1, 2).setValues([['Item', 'Como usar']]);
+  sh.getRange(2, 1, MANUAL.length, 2).setValues(MANUAL);
+  estilo_(sh.getRange(1, 1, 1, 2), true);
+  estilo_(sh.getRange(2, 1, MANUAL.length, 2), false).setWrap(true);
+  return sh;
+}
+
+/** Linha nova no topo do LOG: descrição cortada em 10 palavras. */
+function log_(ss, tipo, descricao) {
+  const sh = criaLog_(ss);
+  const curta = String(descricao).split(/\s+/).slice(0, 10).join(' ');
+  sh.insertRowBefore(2);
+  estilo_(sh.getRange(2, 1, 1, 4).setNumberFormat('@').setValues([[agora_(), VERSAO_SITE + '-' + VERSAO_PLANILHA, tipo, curta]]), false).setBackground(null);
+}
+
+function agora_() {
+  return Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'dd/MM/yyyy HH:mm');
+}
+
+// ================= FORMATAÇÃO PADRÃO =================
+/** Bordas pretas, tudo centralizado; cabeçalho 3 tamanhos maior. */
+function estilo_(rg, cabecalho) {
+  rg.setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID)
+    .setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setFontSize(cabecalho ? TAM_CAB : TAM_TEXTO).setFontWeight(cabecalho ? 'bold' : 'normal');
+  if (cabecalho) rg.setBackground(COR_CAB).setFontColor(COR_CAB_TXT);
+  else rg.setFontColor('#000000');
+  return rg;
+}
+
+function formataTudo_(ss) {
+  ss.getSheets().forEach(function (sh) {
+    const lin = sh.getLastRow(), col = sh.getLastColumn();
+    if (!lin || !col) return;
+    estilo_(sh.getRange(1, 1, 1, col), true);
+    if (lin > 1) {
+      sh.getRange(2, 1, lin - 1, col).setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID)
+        .setHorizontalAlignment('center').setVerticalAlignment('middle').setFontSize(TAM_TEXTO);
+    }
+  });
+}
+
+// ================= FORMATOS =================
+function fmtTel_(t) { // (xx)xxx.xxx.xxx
+  const d = String(t || '').replace(/\D/g, '');
+  return d.length === 11 ? '(' + d.slice(0, 2) + ')' + d.slice(2, 5) + '.' + d.slice(5, 8) + '.' + d.slice(8) : d;
+}
+
+function fmtCep_(c) { // xxx.xx-xxx
+  const d = String(c || '').replace(/\D/g, '');
+  return d.length === 8 ? d.slice(0, 3) + '.' + d.slice(3, 5) + '-' + d.slice(5) : d;
+}
+
+function tel_(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  return d.length > 11 ? d.slice(-11) : d;
+}
