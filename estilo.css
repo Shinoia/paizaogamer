@@ -175,3 +175,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .selo.alta{background:var(--mint);color:#0b0b0b}.selo.baixa{border-style:dashed}
 .aviso-ia{font-size:14px;color:var(--mut)}
 @media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- curso completo ---------- */
+.cc{border:2px solid var(--line);border-radius:14px;padding:20px 22px}
+.cc-cab{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.cc-cab h2{margin:0}.cc-cab .lead{margin:4px 0 0}
+.mod{border-top:2px solid var(--line);padding:14px 0 4px;margin-top:10px}
+.mod h3{display:flex;gap:10px;align-items:baseline;justify-content:space-between}.mod h3 small{margin:0;font-size:14px}
+.dica{background:var(--soft);border-left:5px solid var(--verde);padding:8px 12px;border-radius:6px}
+.quiz summary{color:#1f8f4e}
+.qz{margin:10px 0 14px}.qz p{margin:4px 0}
+.qz-op{display:flex;flex-direction:column;gap:6px;max-width:520px}
+.qz-op button{justify-content:flex-start;text-align:left;font-weight:500;min-height:40px}
+.qz-op button.certo{background:var(--mint);color:#0b0b0b}
+.qz-op button.errado{border-style:dashed;color:var(--bad)}
+.qz-ok{color:#1f8f4e}.qz-no{color:var(--bad)}

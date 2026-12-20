@@ -43,7 +43,11 @@ let feito={};
 if(como){String(ls.get('cursosComo','')||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true})}
 else{feito=ls.get('cursos_'+quem,{});
   if(s){const rem=ls.get('cursosRemoto','');String(rem||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true});ls.set('cursos_'+quem,feito)}}
-const TOTAL=C.reduce((n,c)=>n+c.a.length,0);
+/* Curso Completo (completo.js): aulas numeradas em sequência, id = IDX-k */
+const CC=typeof CURSO_COMPLETO!=='undefined'?CURSO_COMPLETO:null, IDX=C.length;
+const CCN=CC?CC.m.reduce((n,m)=>n+m.a.length,0):0;
+const TOTAL=C.reduce((n,c)=>n+c.a.length,0)+CCN;
+const resp={}; // respostas dos testes (só na tela)
 let timer=null;
 function salva(){
   if(como)return; // ver como: só olha
@@ -54,18 +58,42 @@ function salva(){
     const r=await api({acao:'cursos',nick:s.nick,codigo:s.codigo,feitas:lista.join(','),total:TOTAL});
     if(r.ok)ls.set('cursosRemoto',lista.join(','));},1200);
 }
+function aula(a,id){
+  return `<details><summary>${esc(a.t)}${feito[id]?'<span class="ok">✓ feita</span>':''}</summary>
+   ${a.p.map(x=>`<p>${esc(x)}</p>`).join('')}
+   ${a.s&&a.s.length?`<ol class="steps">${a.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   ${a.d?`<p class="dica"><b>Dica:</b> ${esc(a.d)}</p>`:''}
+   <button class="done ${feito[id]?'ghost':''}" data-id="${id}">${feito[id]?'Desmarcar':'Marcar como concluída'}</button></details>`;
+}
+function teste(m,mi){
+  return `<details class="quiz"><summary>✎ Teste rápido do módulo</summary>${m.quiz.map((q,qi)=>{const r=resp[mi+'-'+qi];
+    return `<div class="qz"><p><b>${qi+1}. ${esc(q.q)}</b></p><div class="qz-op">${q.o.map((o,oi)=>`<button type="button" class="ghost${r!=null&&oi===q.c?' certo':''}${r===oi&&oi!==q.c?' errado':''}" data-q="${mi}-${qi}-${oi}">${esc(o)}</button>`).join('')}</div>
+    ${r!=null?`<p class="${r===q.c?'qz-ok':'qz-no'}">${r===q.c?'✔ Certo!':'✘ Não é essa.'} ${esc(q.e)}</p>`:''}</div>`}).join('')}</details>`;
+}
+function drawCC(){
+  if(!CC||!$('completo'))return 0;
+  let k=0,ok=0;
+  const mods=CC.m.map((m,mi)=>{let d=0;const aulas=m.a.map(a=>{const id=IDX+'-'+(k++);if(feito[id])d++;return aula(a,id)}).join('');ok+=d;
+    return `<section class="mod"><h3>${esc(m.n)} <small>${d}/${m.a.length}</small></h3>${aulas}${m.quiz?teste(m,mi):''}</section>`}).join('');
+  $('completo').innerHTML=`<div class="cc-cab"><div><h2>${esc(CC.n)}</h2><p class="lead">${esc(CC.h)} · ${CCN} aulas · ${ok} concluídas</p></div>
+    <div class="prog" style="min-width:200px;margin:0"><i style="width:${ok/CCN*100}%"></i></div></div>${mods}`;
+  return ok;
+}
 function drawC(){
-  let ok=0;
+  let ok=drawCC();
   $('clist').innerHTML=C.map((c,i)=>{const d=c.a.filter((_,j)=>feito[i+'-'+j]).length;ok+=d;
-   return `<article class="course"><h3>${esc(c.n)}</h3><div class="meta">${esc(c.h)} · ${d}/${c.a.length} concluídas</div>${c.a.map((a,j)=>{const id=i+'-'+j,livre=true;
-    return `<details><summary>${livre?'':'🔒 '}${esc(a[0])}${feito[id]?'<span class="ok">✓ feita</span>':''}</summary>${livre?`<p>${esc(a[1])}</p><button class="done ${feito[id]?'ghost':''}" data-id="${id}">${feito[id]?'Desmarcar':'Marcar como concluída'}</button>`:`<p class="trava">Aula liberada para quem tem conta grátis. <button class="link" data-cad>Criar conta</button> ou <button class="link" data-ent>Entrar</button></p>`}</details>`}).join('')}</article>`}).join('');
+   return `<article class="course"><h3>${esc(c.n)}</h3><div class="meta">${esc(c.h)} · ${d}/${c.a.length} concluídas</div>${c.a.map((a,j)=>{const id=i+'-'+j;
+    return `<details><summary>${esc(a[0])}${feito[id]?'<span class="ok">✓ feita</span>':''}</summary><p>${esc(a[1])}</p><button class="done ${feito[id]?'ghost':''}" data-id="${id}">${feito[id]?'Desmarcar':'Marcar como concluída'}</button></details>`}).join('')}</article>`}).join('');
   $('pbar').style.width=(ok/TOTAL*100)+'%';
   $('pinfo').textContent=como?`Vendo como ${como.nick}: ${ok} de ${TOTAL} aulas concluídas. Nada que você marcar aqui é gravado.`:s?`${ok} de ${TOTAL} aulas concluídas. Seu progresso fica salvo na sua conta.`:`${ok} de ${TOTAL} aulas concluídas. Sem conta, o progresso fica só neste aparelho; crie uma conta grátis para guardar.`;
 }
-$('clist').addEventListener('click',e=>{
-  if(e.target.closest('[data-cad]')){abreModal('cadastro');return}
-  if(e.target.closest('[data-ent]')){abreModal('entrar');return}
-  const b=e.target.closest('.done');if(!b)return;const id=b.dataset.id;feito[id]=!feito[id];salva();
-  const op=[...document.querySelectorAll('#clist details')].map(d=>d.open);drawC();document.querySelectorAll('#clist details').forEach((d,i)=>d.open=op[i])});
+function redesenha(){
+  const op=[...document.querySelectorAll('#cursos-todos details')].map(d=>d.open);drawC();document.querySelectorAll('#cursos-todos details').forEach((d,i)=>d.open=op[i]);
+}
+$('cursos-todos').addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]');
+  if(q){const [mi,qi,oi]=q.dataset.q.split('-').map(Number);resp[mi+'-'+qi]=oi;redesenha();return}
+  const b=e.target.closest('.done');if(!b)return;const id=b.dataset.id;feito[id]=!feito[id];salva();redesenha();
+});
 drawC();
 }
