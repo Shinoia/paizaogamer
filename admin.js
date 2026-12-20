@@ -1,6 +1,6 @@
 /* Ajuda Paizão — Painel (ADMIN e SUPREME) */
 {
-const CURSOS = [['Primeiros passos', 5], ['Calibração', 5], ['Modelagem no Tinkercad', 4], ['Fatiador avançado', 4], ['Materiais e acabamento', 4], ['Vetorização simples', 4], ['Curso Completo (9 módulos)', 40]];
+const CURSOS = [['Primeiros passos', 5], ['Calibração', 5], ['Modelagem no Tinkercad', 4], ['Fatiador avançado', 4], ['Materiais e acabamento', 4], ['Vetorização simples', 4], ['Curso Completo (9 módulos)', 40], ['Curso de Inkscape', 20]];
 const s = sessao.get();
 const box = $('#pn');
 let dados = null, sel = null, filtro = '';

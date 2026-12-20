@@ -177,7 +177,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 @media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- curso completo ---------- */
-.cc{border:2px solid var(--line);border-radius:14px;padding:20px 22px}
+.cc{border:2px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:28px}
+.credito{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin:14px 0 0}
 .cc-cab{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
 .cc-cab h2{margin:0}.cc-cab .lead{margin:4px 0 0}
 .mod{border-top:2px solid var(--line);padding:14px 0 4px;margin-top:10px}

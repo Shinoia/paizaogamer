@@ -43,10 +43,10 @@ let feito={};
 if(como){String(ls.get('cursosComo','')||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true})}
 else{feito=ls.get('cursos_'+quem,{});
   if(s){const rem=ls.get('cursosRemoto','');String(rem||'').split(',').filter(Boolean).forEach(id=>{feito[id]=true});ls.set('cursos_'+quem,feito)}}
-/* Curso Completo (completo.js): aulas numeradas em sequência, id = IDX-k */
-const CC=typeof CURSO_COMPLETO!=='undefined'?CURSO_COMPLETO:null, IDX=C.length;
-const CCN=CC?CC.m.reduce((n,m)=>n+m.a.length,0):0;
-const TOTAL=C.reduce((n,c)=>n+c.a.length,0)+CCN;
+/* Cursos grandes (completo.js, inkscape.js): aulas numeradas em sequência, id = (C.length + nº do curso)-k */
+const GR=[typeof CURSO_COMPLETO!=='undefined'?CURSO_COMPLETO:null,typeof CURSO_INKSCAPE!=='undefined'?CURSO_INKSCAPE:null].filter(Boolean);
+const nAulas=g=>g.m.reduce((n,m)=>n+m.a.length,0);
+const TOTAL=C.reduce((n,c)=>n+c.a.length,0)+GR.reduce((n,g)=>n+nAulas(g),0);
 const resp={}; // respostas dos testes (só na tela)
 let timer=null;
 function salva(){
@@ -65,19 +65,23 @@ function aula(a,id){
    ${a.d?`<p class="dica"><b>Dica:</b> ${esc(a.d)}</p>`:''}
    <button class="done ${feito[id]?'ghost':''}" data-id="${id}">${feito[id]?'Desmarcar':'Marcar como concluída'}</button></details>`;
 }
-function teste(m,mi){
-  return `<details class="quiz"><summary>✎ Teste rápido do módulo</summary>${m.quiz.map((q,qi)=>{const r=resp[mi+'-'+qi];
-    return `<div class="qz"><p><b>${qi+1}. ${esc(q.q)}</b></p><div class="qz-op">${q.o.map((o,oi)=>`<button type="button" class="ghost${r!=null&&oi===q.c?' certo':''}${r===oi&&oi!==q.c?' errado':''}" data-q="${mi}-${qi}-${oi}">${esc(o)}</button>`).join('')}</div>
+function teste(m,ch){
+  return `<details class="quiz"><summary>✎ Teste rápido do módulo</summary>${m.quiz.map((q,qi)=>{const r=resp[ch+'-'+qi];
+    return `<div class="qz"><p><b>${qi+1}. ${esc(q.q)}</b></p><div class="qz-op">${q.o.map((o,oi)=>`<button type="button" class="ghost${r!=null&&oi===q.c?' certo':''}${r===oi&&oi!==q.c?' errado':''}" data-q="${ch}-${qi}-${oi}">${esc(o)}</button>`).join('')}</div>
     ${r!=null?`<p class="${r===q.c?'qz-ok':'qz-no'}">${r===q.c?'✔ Certo!':'✘ Não é essa.'} ${esc(q.e)}</p>`:''}</div>`}).join('')}</details>`;
 }
+function drawGrande(g,gi){
+  const idx=C.length+gi,tot=nAulas(g);let k=0,ok=0;
+  const mods=g.m.map((m,mi)=>{let d=0;const aulas=m.a.map(a=>{const id=idx+'-'+(k++);if(feito[id])d++;return aula(a,id)}).join('');ok+=d;
+    return `<section class="mod"><h3>${esc(m.n)} <small>${d}/${m.a.length}</small></h3>${aulas}${m.quiz?teste(m,gi+'_'+mi):''}</section>`}).join('');
+  return {ok,html:`<div class="cc"><div class="cc-cab"><div><h2>${esc(g.n)}</h2><p class="lead">${esc(g.h)} · ${tot} aulas · ${ok} concluídas</p></div>
+    <div class="prog" style="min-width:200px;margin:0"><i style="width:${ok/tot*100}%"></i></div></div>${mods}${g.credito?`<p class="credito">${esc(g.credito)}</p>`:''}</div>`};
+}
 function drawCC(){
-  if(!CC||!$('completo'))return 0;
-  let k=0,ok=0;
-  const mods=CC.m.map((m,mi)=>{let d=0;const aulas=m.a.map(a=>{const id=IDX+'-'+(k++);if(feito[id])d++;return aula(a,id)}).join('');ok+=d;
-    return `<section class="mod"><h3>${esc(m.n)} <small>${d}/${m.a.length}</small></h3>${aulas}${m.quiz?teste(m,mi):''}</section>`}).join('');
-  $('completo').innerHTML=`<div class="cc-cab"><div><h2>${esc(CC.n)}</h2><p class="lead">${esc(CC.h)} · ${CCN} aulas · ${ok} concluídas</p></div>
-    <div class="prog" style="min-width:200px;margin:0"><i style="width:${ok/CCN*100}%"></i></div></div>${mods}`;
-  return ok;
+  if(!$('completo'))return 0;
+  const r=GR.map(drawGrande);
+  $('completo').innerHTML=r.map(x=>x.html).join('');
+  return r.reduce((n,x)=>n+x.ok,0);
 }
 function drawC(){
   let ok=drawCC();
@@ -92,7 +96,7 @@ function redesenha(){
 }
 $('cursos-todos').addEventListener('click',e=>{
   const q=e.target.closest('[data-q]');
-  if(q){const [mi,qi,oi]=q.dataset.q.split('-').map(Number);resp[mi+'-'+qi]=oi;redesenha();return}
+  if(q){const [ch,qi,oi]=q.dataset.q.split('-');resp[ch+'-'+qi]=Number(oi);redesenha();return}
   const b=e.target.closest('.done');if(!b)return;const id=b.dataset.id;feito[id]=!feito[id];salva();redesenha();
 });
 drawC();
