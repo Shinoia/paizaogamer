@@ -1,43 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Configuração da impressora 3D — Ajuda Paizão</title>
-<meta name="claude:search" content="Página Configuração de impressão 3D: a pessoa digita o modelo exato da impressora, escolhe o tipo de peça e recebe filamento, temperaturas, velocidade, fatiador e onde mudar cada opção no fatiador.">
-<meta name="description" content="Página Configuração de impressão 3D: a pessoa digita o modelo exato da impressora, escolhe o tipo de peça e recebe filamento, temperaturas, velocidade, fatiador e onde mudar cada opção no fatiador.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 26 26%22%3E%3Cpath d=%22M5 2h16v8l-5 6h-6l-5-6z%22/%3E%3Cpath d=%22M11 16h4l-2 4z%22/%3E%3Crect x=%222%22 y=%2222%22 width=%2222%22 height=%223%22 fill=%22%232bbf6a%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=0010">
-</head>
-<body>
-<header id="topo"></header>
-<section class="topo-pag"><div class="wrap"><h1>Configuração</h1><p>Digite o modelo da sua impressora e escolha o tipo de peça. Em segundos você vê o filamento, a configuração e o programa certo.</p></div></section>
-<main id="conteudo"><div class="wrap">
-<form class="form" id="f" autocomplete="off">
-<div><label for="modelo">Modelo exato da impressora</label>
-<input id="modelo" list="lista" placeholder="Ex.: Bambu Lab A1, Ender 3 V2, K1 Max" required>
-<datalist id="lista"></datalist>
-<div id="match" aria-live="polite"></div></div>
-<div class="caps" id="caps">
-<div class="full">Confira ou ajuste o que sua impressora tem:</div>
-<label class="chk"><input type="checkbox" id="c-enc"> Fechada (enclausurada)</label>
-<label class="chk"><input type="checkbox" id="c-dd"> Extrusora direta</label>
-<label class="chk"><input type="checkbox" id="c-hard"> Bico endurecido</label>
-<label class="chk"><input type="checkbox" id="c-fast"> Rápida (CoreXY / input shaping)</label>
-<div><label for="c-hot">Temp. máx. do bico (°C)</label><input type="number" id="c-hot" min="200" max="500" step="5"></div>
-<div><label for="c-bed">Temp. máx. da mesa (°C)</label><input type="number" id="c-bed" min="40" max="150" step="5"></div>
-</div>
-<div class="row">
-<div><label for="app">Tipo de aplicação</label><select id="app"></select></div>
-<div><label for="bico">Diâmetro do bico</label><select id="bico"><option>0.4</option><option>0.2</option><option>0.6</option><option>0.8</option></select></div>
-</div>
-<button type="submit">Ver recomendação</button>
-</form>
-<section id="res" aria-live="polite"></section>
-</div></main>
-<footer id="rodape"></footer>
-<script src="app.js?v=0010"></script>
-<script src="assistente.js?v=0010"></script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Ajuda Paizão</title><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=configuracao.html"><link rel="canonical" href="configuracao.html">
+<script>location.replace('configuracao.html'+location.search+location.hash)</script></head>
+<body><p>Esta página mudou para <a href="configuracao.html">configuracao.html</a>.</p></body></html>
