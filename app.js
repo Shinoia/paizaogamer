@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0009';
+const VERSAO_SITE = '0010';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -64,7 +64,7 @@ const sessao = {
 };
 
 // ====== TOPO E RODAPÉ (iguais em todas as páginas) ======
-const PAGINAS = [['assistente.html', 'Assistente'], ['foto.html', 'Analisar foto'], ['cursos.html', 'Cursos'], ['ferramentas.html', 'Ferramentas'], ['caixa.html', 'Caixa laser']];
+const PAGINAS = [['assistente.html', 'Configuração'], ['foto.html', 'Erro'], ['cursos.html', 'Cursos'], ['ferramentas.html', 'Ferramentas'], ['caixa.html', 'Caixa laser']];
 function montaTopo() {
   const el = $('#topo');
   if (!el) return;
