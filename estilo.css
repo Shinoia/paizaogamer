@@ -229,3 +229,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .ed-topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 14px}.ed-topo h2{margin:0;font-size:22px}
 .ed-topo button{background:transparent;color:inherit}
 @media(max-width:480px){.galeria{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card-tp span{padding:10px 6px 12px}.card-tp b{font-size:15px}.card-tp small{font-size:12.5px}}
+
+.in select{width:100%}
+.in .sub{font-weight:700;margin:6px 0 0;border-top:2px solid var(--line);padding-top:12px}
+.ed3{display:flex;flex-direction:column;gap:8px}.ed3 p{margin:0;font-weight:600}
+.ed3 #cx-tsel-w{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ed3 #cx-tsel{max-width:120px}
+.ed3 [hidden]{display:none}
+.btns [hidden],.in [hidden],.ed3 [hidden]{display:none!important}
+[hidden]{display:none!important}
