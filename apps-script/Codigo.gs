@@ -51,7 +51,12 @@ const MANUAL = [
   ['Foto IA', 'Qualquer visitante envia foto da peça; a IA Gemini aponta o defeito e a solução.'],
   ['GEMINI_KEY', 'Configurações do projeto, Propriedades do script: nome GEMINI_KEY, valor a chave do AI Studio.'],
   ['Limite', 'Sem conta: 1 por aparelho. Conta: 2 por dia. Com chave própria do Gemini: sem limite.'],
+  ['Chave própria', 'Na página Erro a pessoa pode colar a chave Gemini dela; fica só no navegador.'],
   ['FOTOS', 'Registra cada análise: quem, impressora, filamento e defeito. A foto não é guardada.'],
+  ['Caixas', 'Corte laser: 11 modelos (SVG/DXF). Caixa 3D: 3 modelos (STL). Abrem numa galeria.'],
+  ['Abrir arquivo', 'Abrir arquivo salvo: carrega as medidas de um SVG, DXF ou STL feito no site.'],
+  ['Divisões 3D', 'Na caixa 3D personalizada, clique num espaço da prévia para dividir, redimensionar ou juntar.'],
+  ['Junção em T', 'Só na caixa básica: parafuso M3 com porca; peças precisam ter 25 mm ou mais.'],
 ];
 
 /** Única função do menu EXECUTAR: cria ou arruma as abas. */
