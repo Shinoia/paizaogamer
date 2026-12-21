@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0015';
+const VERSAO_SITE = '0016';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
