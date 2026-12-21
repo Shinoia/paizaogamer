@@ -1,5 +1,5 @@
 /**
- * Paizão Gamer — Apps Script da planilha
+ * Ajuda Paizão — Apps Script da planilha
  * Menu EXECUTAR: só a função "executar" (as outras terminam com _).
  * doGet/doPost precisam ter esse nome para o app da web funcionar.
  *
@@ -10,13 +10,13 @@
  *   - painel do site (admin.html) para ADMIN e SUPREME
  *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0007';
-const VERSAO_SITE = '0008';
+const VERSAO_PLANILHA = '0008';
+const VERSAO_SITE = '0019';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
 const CAB_FOTOS = ['Data/hora', 'Nick', 'Impressora', 'Filamento', 'Defeito encontrado', 'Certeza'];
-const LIMITE_FOTOS = 5; // análises por dia para USER (ADMIN e SUPREME sem limite)
+const LIMITE_FOTOS = 2; // análises por dia para USER (ADMIN e SUPREME sem limite)
 const LIMITE_FOTOS_SEM_LOGIN = 30; // trava geral: o site dá 1 análise por aparelho sem conta, e no máximo 30 por dia somando todos
 // tenta na ordem; se um não existir ou estiver sem cota, passa para o próximo
 const MODELOS_IA = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
@@ -50,7 +50,7 @@ const MANUAL = [
   ['Ver como', 'Abre o site como outro usuário, só para olhar, sem gravar nada.'],
   ['Foto IA', 'Qualquer visitante envia foto da peça; a IA Gemini aponta o defeito e a solução.'],
   ['GEMINI_KEY', 'Configurações do projeto, Propriedades do script: nome GEMINI_KEY, valor a chave do AI Studio.'],
-  ['Limite', 'Conta: 5 fotos por dia. Sem conta: 1 por aparelho, máximo 30 diárias.'],
+  ['Limite', 'Sem conta: 1 por aparelho. Conta: 2 por dia. Com chave própria do Gemini: sem limite.'],
   ['FOTOS', 'Registra cada análise: quem, impressora, filamento e defeito. A foto não é guardada.'],
 ];
 
@@ -70,7 +70,7 @@ function executar() {
   }
   const temChave = !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
   const msg = 'Abas prontas.' + (temChave ? ' Chave da IA OK.' : ' Falta a chave GEMINI_KEY para analisar fotos.') + (comEnd ? ' Endereços preenchidos: ' + comEnd + '.' : '') + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
-  ss.toast(msg, 'Paizão Gamer', 10);
+  ss.toast(msg, 'Ajuda Paizão', 10);
   Logger.log(msg);
 }
 

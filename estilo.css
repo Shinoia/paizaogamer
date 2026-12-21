@@ -237,3 +237,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .ed3 [hidden]{display:none}
 .btns [hidden],.in [hidden],.ed3 [hidden]{display:none!important}
 [hidden]{display:none!important}
+.ft-chave{border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.ft-chave summary{cursor:pointer;font-weight:700}
+.ft-chave[open] summary{margin-bottom:10px}
