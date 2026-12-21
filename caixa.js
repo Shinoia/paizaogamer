@@ -326,7 +326,13 @@ function mostra(){
   const r={...ROT0,...(ROT[tipo]||{})};for(const k in ROT0)if($('lb-'+k))$('lb-'+k).textContent=r[k];
   $('cx-svg').hidden=$('cx-dxf').hidden=$('cx-copy').hidden=g==='3d';$('cx-stl').hidden=g!=='3d';
 }
-function escolhe(t,semHash){if(!TIPOS[t])t='basica';tipo=t;const el=$('tp-'+t);if(el)el.checked=true;mostra();gerar();if(!semHash)try{history.replaceState(null,'','#'+t)}catch(e){}}
+const GRUPO=document.body.dataset.grupo||'laser';
+function galeria(){tipo=null;$('cx-galeria').hidden=false;$('cx-editor').hidden=true;document.querySelectorAll('[name=cx-tipo]').forEach(r=>r.checked=false);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function escolhe(t,semHash){
+  if(!TIPOS[t]||TIPOS[t][1]!==GRUPO)return galeria();
+  tipo=t;const el=$('tp-'+t);if(el)el.checked=true;
+  $('cx-galeria').hidden=true;$('cx-editor').hidden=false;$('cx-nome').textContent=TIPOS[t][0];
+  mostra();gerar();if(!semHash)try{history.replaceState(null,'','#'+t)}catch(e){}}
 let dl=null;try{window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
 async function baixar(txt,nome,tp){
   const msg=$('cx-msg');
@@ -337,14 +343,22 @@ $('cx-svg').addEventListener('click',()=>ultimo?.svg&&baixar(ultimo.svg,ultimo.n
 $('cx-dxf').addEventListener('click',()=>ultimo?.dxf&&baixar(ultimo.dxf,ultimo.nome+'.dxf','application/dxf'));
 $('cx-stl').addEventListener('click',()=>ultimo?.stl&&baixar(ultimo.stl,ultimo.nome+'.stl','model/stl'));
 $('cx-copy').addEventListener('click',async()=>{if(!ultimo?.svg)return;try{await navigator.clipboard.writeText(ultimo.svg);$('cx-msg').textContent='SVG copiado. Cole num editor de texto e salve como caixa.svg.'}catch(e){$('cx-msg').textContent='Não consegui copiar neste navegador.'}});
-$('cx-abrir').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+function aplica(o,nome){for(const i of CAMPOS)if(o[i]!=null&&$(i))$(i).value=o[i];for(const i of RADIOS)if(o[i]&&$(i))$(i).checked=true;
+  escolhe(o.tipo);if(nome)$('cx-msg').textContent='Medidas do arquivo '+nome+' carregadas.'}
+async function abre(e){const f=e.target.files[0];e.target.value='';if(!f)return;
   const txt=await f.text(),m=txt.match(/ajudapaizao:(\{[^}]*\})/);
-  if(!m){$('cx-msg').textContent='Esse arquivo não foi feito aqui no Ajuda Paizão, então não dá para reabrir.';return}
-  try{const o=JSON.parse(m[1]);for(const i of CAMPOS)if(o[i]!=null&&$(i))$(i).value=o[i];for(const i of RADIOS)if(o[i]&&$(i))$(i).checked=true;
-    escolhe(o.tipo);$('cx-msg').textContent='Medidas do arquivo '+f.name+' carregadas.'}catch(x){$('cx-msg').textContent='Não consegui ler esse arquivo.'}});
-for(const t in TIPOS)$('tp-'+t).addEventListener('change',()=>escolhe(t));
+  const avisa=t=>{if(tipo)$('cx-msg').textContent=t;else alert(t)};
+  if(!m)return avisa('Esse arquivo não foi feito aqui no Ajuda Paizão, então não dá para reabrir.');
+  let o;try{o=JSON.parse(m[1])}catch(x){return avisa('Não consegui ler esse arquivo.')}
+  if(!TIPOS[o.tipo])return avisa('Não consegui ler esse arquivo.');
+  if(TIPOS[o.tipo][1]!==GRUPO){try{sessionStorage.setItem('cx-abrir',JSON.stringify({o,nome:f.name}))}catch(x){}location.href=(TIPOS[o.tipo][1]==='3d'?'caixa3d.html':'corte-laser.html')+'#'+o.tipo;return}
+  aplica(o,f.name)}
+$('cx-abrir').addEventListener('change',abre);$('cx-abrir2').addEventListener('change',abre);
+$('cx-voltar').addEventListener('click',()=>{galeria();scrollTo(0,0)});
+for(const t in TIPOS)$('tp-'+t)?.addEventListener('change',()=>{escolhe(t);scrollTo(0,0)});
 for(const i of CAMPOS)$(i).addEventListener('input',gerar);
 for(const i of RADIOS)$(i).addEventListener('change',gerar);
 addEventListener('hashchange',()=>escolhe(location.hash.slice(1),true));
-escolhe(location.hash.slice(1)||'basica',true);
+let pend=null;try{pend=JSON.parse(sessionStorage.getItem('cx-abrir')||'null');sessionStorage.removeItem('cx-abrir')}catch(e){}
+if(pend&&TIPOS[pend.o.tipo]?.[1]===GRUPO)aplica(pend.o,pend.nome);else escolhe(location.hash.slice(1),true);
 }

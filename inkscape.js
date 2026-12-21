@@ -118,7 +118,7 @@ const CURSO_INKSCAPE = {
   {t: 'Filtros, extensões e efeitos ao vivo',
    p: ['O Inkscape tem recursos para efeitos e tarefas repetitivas.'],
    s: ['Filtros: sombras, desfoques e texturas. Ficam bonitos na tela, mas o laser e a plotter não usam.', 'Extensões: geram coisas prontas, como grades, engrenagens, códigos de barras e caixas com encaixe.', 'Efeitos de caminho ao vivo (Caminho → Efeitos de caminho): mudam o desenho sem estragar o original. Dá para desligar quando quiser.', 'Atalhos personalizados: Editar → Preferências → Interface → Teclado.'],
-   d: 'Para caixas com encaixe, use a página Caixa laser do Ajuda Paizão: ela já gera o SVG pronto.'},
+   d: 'Para caixas com encaixe, use a página Corte laser do Ajuda Paizão: ela já gera o SVG pronto.'},
   {t: 'Preparando o arquivo para laser e plotter',
    p: ['A máquina não "vê" o desenho como você: ela segue linhas. Um arquivo bem preparado evita cortes duplos, peças erradas e desperdício de material.'],
    s: ['Confira a página e as medidas em milímetros.', 'Transforme textos em caminho (Shift+Ctrl+C) e contornos grossos em forma (Ctrl+Alt+C).', 'Linhas de corte: sem preenchimento, contorno fino (0,01 a 0,1 mm), em vermelho.', 'Áreas de gravação: preenchimento preto, sem contorno.', 'Junte partes sobrepostas com União (Ctrl++) e apague linhas repetidas.', 'Salve uma cópia em SVG simples ou DXF.'],

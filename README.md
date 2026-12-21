@@ -9,7 +9,9 @@ Site de impressão 3D e corte a laser para quem está começando. Leve, sem bibl
 | `erro.html` | Erro: envia a foto do defeito: a IA Gemini (via planilha) aponta o problema e a solução. Sem conta: 1 por aparelho (máx. 30/dia no site); com conta: 5 por dia |
 | `cursos.html` | Curso Completo (9 módulos, 40 aulas, testes; conteúdo em `completo.js`), Curso de Inkscape (6 módulos, 20 aulas, `inkscape.js`, CC BY-SA, baseado no Inkscape Beginners' Guide) + 6 cursos rápidos, 26 aulas. Todas as aulas livres; com conta o progresso fica salvo |
 | `ferramentas.html` | Custo da peça, e-steps, fluxo, metros ↔ gramas e defeitos |
-| `caixa.html` | Caixa com encaixes para corte a laser (SVG e DXF) |
+| `corte-laser.html` | Corte laser: 11 modelos de caixa com encaixes (SVG e DXF) |
+| `caixa3d.html` | Caixa 3D: 3 modelos de caixa para imprimir (STL) |
+| `caixa.html` | Só redireciona para `corte-laser.html` (endereço antigo) |
 | `privacidade.html` | Política de privacidade |
 | `admin.html` | Painel: ADMIN vê contas e progresso; SUPREME libera, troca perfil, zera senha, vê como e exclui |
 
@@ -23,6 +25,6 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 4. Para a análise de foto: crie uma chave grátis em aistudio.google.com/apikey e salve em Configurações do projeto → Propriedades do script, nome `GEMINI_KEY`.
 
-Versão: site 0016 · planilha 0007
+Versão: site 0017 · planilha 0007
 
 SHINO @CQCFODA

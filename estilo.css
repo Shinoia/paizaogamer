@@ -215,3 +215,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .mini .ln{fill:none;stroke:currentColor;stroke-width:.9;stroke-linecap:round}.mini .k{fill:currentColor}
 .chip input:checked+span{box-shadow:inset 0 0 0 2px #0b0b0b}
 @media(max-width:480px){.chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.chip span{font-size:12.5px;padding:6px 4px 8px}}
+
+/* galeria de modelos */
+.gal-topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px}.gal-topo p{margin:0}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card-tp{position:relative;margin:0;cursor:pointer}
+.card-tp input{position:absolute;opacity:0;width:1px;height:1px}
+.card-tp span{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;padding:14px 12px 16px;border:2px solid var(--line);border-radius:14px;text-align:center;transition:background .15s}
+.card-tp .mini{max-width:170px}
+.card-tp b{font-size:17px}.card-tp small{font-size:14px;opacity:.85;line-height:1.35}
+.card-tp:hover span,.card-tp input:focus-visible+span{background:var(--mint);color:#0b0b0b}
+.card-tp input:focus-visible+span{outline:3px solid var(--verde);outline-offset:2px}
+.ed-topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 14px}.ed-topo h2{margin:0;font-size:22px}
+.ed-topo button{background:transparent;color:inherit}
+@media(max-width:480px){.galeria{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card-tp span{padding:10px 6px 12px}.card-tp b{font-size:15px}.card-tp small{font-size:12.5px}}
