@@ -3,41 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caixa para corte a laser — Ajuda Paizão</title>
-<meta name="claude:search" content="Gerador de caixa com encaixes para corte a laser, parecido com o MakerCase: medidas, espessura, tampa, largura do dente e kerf, com prévia das 6 peças e arquivos SVG e DXF.">
-<meta name="description" content="Gerador de caixa com encaixes para corte a laser, parecido com o MakerCase: medidas, espessura, tampa, largura do dente e kerf, com prévia das 6 peças e arquivos SVG e DXF.">
+<title>Caixa para corte a laser e impressão 3D — Ajuda Paizão</title>
+<meta name="claude:search" content="Gerador de caixas sob medida: corte a laser (básica, dobradiça, tampa encaixável, divisórias, gavetas, tampa deslizante, empilhável, poligonal, curvada) em SVG/DXF e caixas para impressão 3D em STL.">
+<meta name="description" content="Gerador de caixas sob medida: corte a laser (básica, dobradiça, tampa encaixável, divisórias, gavetas, tampa deslizante, empilhável, poligonal, curvada) em SVG/DXF e caixas para impressão 3D em STL.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 26 26%22%3E%3Cpath d=%22M5 2h16v8l-5 6h-6l-5-6z%22/%3E%3Cpath d=%22M11 16h4l-2 4z%22/%3E%3Crect x=%222%22 y=%2222%22 width=%2222%22 height=%223%22 fill=%22%232bbf6a%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css?v=0014">
+<link rel="stylesheet" href="estilo.css?v=0015">
 </head>
 <body>
 <header id="topo"></header>
-<section class="topo-pag"><div class="wrap"><h1>Caixa para corte a laser</h1><p>Digite o tamanho da caixa e a espessura do material. O site desenha as peças com encaixes, prontas para o LightBurn, RDWorks ou LaserGRBL.</p></div></section>
+<section class="topo-pag"><div class="wrap"><h1>Caixa para corte a laser e impressão 3D</h1><p>Escolha o tipo de caixa e digite as medidas. O site desenha as peças com encaixes (SVG/DXF para LightBurn, RDWorks ou LaserGRBL) ou o arquivo STL para imprimir.</p></div></section>
 <main id="conteudo"><div class="wrap">
+<div class="cx-tipos" role="radiogroup" aria-label="Tipo de caixa">
+<p class="cx-grupo">Corte a laser</p><div class="chips"><label class="chip"><input type="radio" name="cx-tipo" id="tp-basica"><span>Caixa básica</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-dobradica"><span>Com dobradiça</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-encaixe"><span>Tampa encaixável</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-grade"><span>Divisória em grade</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-colunas"><span>Divisória por colunas</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-gavgrade"><span>Gavetas em grade</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-gavcol"><span>Gavetas por coluna</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-deslizante"><span>Tampa deslizante</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-empilhavel"><span>Empilhável para peças</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-poligonal"><span>Poligonal</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-curvada"><span>Curvada</span></label></div>
+<p class="cx-grupo">Impressão 3D</p><div class="chips"><label class="chip"><input type="radio" name="cx-tipo" id="tp-b3d"><span>Caixa básica</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-grade3d"><span>Divisória em grade</span></label><label class="chip"><input type="radio" name="cx-tipo" id="tp-pers3d"><span>Divisória personalizada</span></label></div>
+</div>
 <div class="cx">
 <div class="in">
-<div><label for="cx-w">Largura (mm)</label><input type="number" id="cx-w" value="100" min="10" step="1"></div>
-<div><label for="cx-d">Profundidade (mm)</label><input type="number" id="cx-d" value="80" min="10" step="1"></div>
-<div><label for="cx-h">Altura (mm)</label><input type="number" id="cx-h" value="60" min="10" step="1"></div>
-<div><label for="cx-t">Espessura do material (mm)</label><input type="number" id="cx-t" value="3" min="0.5" step="0.1"><small>Meça a chapa com paquímetro.</small></div>
-<div class="full"><label>As medidas acima são</label>
+<div data-t="laser 3d"><label id="lb-w" for="cx-w">Largura (mm)</label><input type="number" id="cx-w" value="100" min="10" step="1"></div>
+<div data-t="basica dobradica encaixe grade colunas gavgrade gavcol deslizante empilhavel curvada 3d"><label id="lb-d" for="cx-d">Profundidade (mm)</label><input type="number" id="cx-d" value="80" min="10" step="1"></div>
+<div data-t="laser 3d"><label id="lb-h" for="cx-h">Altura (mm)</label><input type="number" id="cx-h" value="60" min="10" step="1"></div>
+<div data-t="laser"><label for="cx-t">Espessura do material (mm)</label><input type="number" id="cx-t" value="3" min="0.5" step="0.1"><small>Meça a chapa com paquímetro.</small></div>
+<div data-t="3d"><label for="cx-p">Parede (mm)</label><input type="number" id="cx-p" value="1.6" min="0.8" step="0.1"><small>Bico 0,4 mm: use 1,2 ou 1,6.</small></div>
+<div data-t="3d"><label for="cx-fb">Fundo (mm)</label><input type="number" id="cx-fb" value="1.2" min="0.6" step="0.1"></div>
+<div class="full" data-t="laser 3d"><label>As medidas acima são</label>
 <div class="seg"><label><input type="radio" name="cx-med" id="cx-med-in" value="in" checked><span>Por dentro</span></label><label><input type="radio" name="cx-med" id="cx-med-out" value="out"><span>Por fora</span></label></div></div>
-<div class="full"><label>Tampa</label>
+<div class="full" data-t="basica grade colunas poligonal curvada"><label>Tampa</label>
 <div class="seg"><label><input type="radio" name="cx-tampa" id="cx-tampa-f" value="f" checked><span>Fechada</span></label><label><input type="radio" name="cx-tampa" id="cx-tampa-a" value="a"><span>Aberta (sem tampa)</span></label></div></div>
-<div><label for="cx-f">Largura do dente (mm)</label><input type="number" id="cx-f" value="10" min="2" step="0.5"><small>Comece com 3× a espessura.</small></div>
-<div><label for="cx-k">Kerf / queima do laser (mm)</label><input type="number" id="cx-k" value="0.1" min="0" max="1" step="0.01"><small>Encaixe solto: diminua. Justo: aumente.</small></div>
+<div class="full" data-t="3d"><label>Tampa</label>
+<div class="seg"><label><input type="radio" name="cx-t3" id="cx-t3-s" value="s"><span>Com tampa</span></label><label><input type="radio" name="cx-t3" id="cx-t3-n" value="n" checked><span>Sem tampa</span></label></div></div>
+<div data-t="grade gavgrade gavcol grade3d"><label id="lb-lin" for="cx-lin">Linhas (da frente para trás)</label><input type="number" id="cx-lin" value="2" min="1" max="20" step="1"></div>
+<div data-t="grade colunas gavgrade grade3d"><label for="cx-col">Colunas</label><input type="number" id="cx-col" value="3" min="1" max="20" step="1"></div>
+<div class="full" data-t="pers3d"><label for="cx-pers">Divisões em cada fileira</label><input type="text" id="cx-pers" value="3,2,4" inputmode="numeric"><small>Da frente para o fundo, separadas por vírgula. Ex.: 3,2,4 = 3 fileiras.</small></div>
+<div data-t="poligonal"><label for="cx-n">Número de lados</label><input type="number" id="cx-n" value="6" min="3" max="16" step="1"></div>
+<div data-t="dobradica curvada"><label id="lb-r" for="cx-r">Raio (mm)</label><input type="number" id="cx-r" value="15" min="3" step="1"></div>
+<div data-t="empilhavel"><label for="cx-pf">Altura da frente (%)</label><input type="number" id="cx-pf" value="50" min="20" max="100" step="5"><small>100% = frente reta.</small></div>
+<div data-t="empilhavel"><label for="cx-q">Quantas caixas</label><input type="number" id="cx-q" value="1" min="1" max="10" step="1"></div>
+<div data-t="encaixe gavgrade gavcol deslizante 3d"><label for="cx-g">Folga (mm)</label><input type="number" id="cx-g" value="0.5" min="0" max="5" step="0.1"><small>Espaço para a peça correr sem agarrar.</small></div>
+<div data-t="laser"><label for="cx-f">Largura do dente (mm)</label><input type="number" id="cx-f" value="10" min="2" step="0.5"><small>Comece com 3× a espessura.</small></div>
+<div data-t="laser"><label for="cx-k">Kerf / queima do laser (mm)</label><input type="number" id="cx-k" value="0.1" min="0" max="1" step="0.01"><small>Encaixe solto: aumente. Justo: diminua.</small></div>
 </div>
 <div class="out">
 <div id="cx-prev" aria-label="Pré-visualização das peças"></div>
 <div id="cx-info"></div>
-<div class="btns"><button type="button" id="cx-svg">Baixar SVG</button><button type="button" id="cx-dxf">Baixar DXF</button><button type="button" class="ghost" id="cx-copy">Copiar SVG</button></div>
+<div class="btns"><button type="button" id="cx-svg">Baixar SVG</button><button type="button" id="cx-dxf">Baixar DXF</button><button type="button" id="cx-stl" hidden>Baixar STL</button><button type="button" class="ghost" id="cx-copy">Copiar SVG</button><label class="btn-arq ghost">Abrir arquivo salvo<input type="file" id="cx-abrir" accept=".svg,.dxf,.stl"></label></div>
 <div id="cx-msg" aria-live="polite"></div>
 </div>
 </div>
 
 </div></main>
 <footer id="rodape"></footer>
-<script src="app.js?v=0014"></script>
-<script src="caixa.js?v=0014"></script>
+<script src="app.js?v=0015"></script>
+<script src="caixa.js?v=0015"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

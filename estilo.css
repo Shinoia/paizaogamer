@@ -191,3 +191,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .qz-op button.certo{background:var(--mint);color:#0b0b0b}
 .qz-op button.errado{border-style:dashed;color:var(--bad)}
 .qz-ok{color:#1f8f4e}.qz-no{color:var(--bad)}
+
+/* tipos de caixa */
+.cx-tipos{margin:0 0 16px}.cx-grupo{font-weight:700;margin:10px 0 6px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;margin:0;cursor:pointer}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:2px solid var(--line);border-radius:999px;font-size:15px}
+.chip input:checked+span{background:var(--mint);color:#0b0b0b}
+.chip input:focus-visible+span{outline:3px solid var(--verde);outline-offset:2px}
+.in [hidden]{display:none}
+.btn-arq{display:inline-flex;align-items:center;justify-content:center;border:2px solid currentColor;border-radius:10px;padding:0 16px;min-height:44px;font-weight:600;cursor:pointer;margin:0;font-size:15px}
+.btn-arq input{position:absolute;opacity:0;width:1px;height:1px}
+.btn-arq:focus-within{outline:3px solid var(--verde)}
