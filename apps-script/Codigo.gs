@@ -11,7 +11,7 @@
  *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
 const VERSAO_PLANILHA = '0008';
-const VERSAO_SITE = '0019';
+const VERSAO_SITE = '0020';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
@@ -42,7 +42,7 @@ const MANUAL = [
   ['Senha', 'O usuário troca a própria senha no site; você pode trocar direto na coluna B.'],
   ['Endereço', 'Cidade e estado são preenchidos pelo CEP; rode executar para completar os que faltarem.'],
   ['CURSOS', 'Mostra quantas aulas cada usuário concluiu; atualiza sozinha quando ele marca uma aula.'],
-  ['Versão', 'O rodapé do site mostra SI v (site) e PLA v (planilha).'],
+  ['Versão', 'O rodapé do site mostra Si v (site) e Pla v (planilha).'],
   ['Painel', 'ADMIN e SUPREME veem o link Painel no topo do site depois de entrar.'],
   ['ADMIN', 'No painel vê contas, busca por nick ou telefone e vê o progresso nos cursos.'],
   ['SUPREME', 'Também marca LIBERADO, troca perfil, zera senha, exclui conta e usa Ver como.'],

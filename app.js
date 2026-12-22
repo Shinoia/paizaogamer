@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0019';
+const VERSAO_SITE = '0020';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -82,7 +82,7 @@ function montaRodape() {
 }
 function rodape() {
   const el = $('#versao');
-  if (el) el.textContent = `SI v${VERSAO_SITE} - PLA v${ls.get('versaoPlanilha', '----')}`;
+  if (el) el.textContent = `Si v${VERSAO_SITE.slice(-3)} - Pla v${String(ls.get('versaoPlanilha', '---')).slice(-3)}`;
 }
 
 // ====== LOGIN / CADASTRO ======
