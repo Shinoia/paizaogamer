@@ -1,5 +1,7 @@
 # Ajuda Paizão
 
+Site: https://ajudapaizao.com.br (domínio próprio, registrado no Registro.br; o arquivo CNAME liga o domínio ao GitHub Pages).
+
 Site de impressão 3D e corte a laser para quem está começando. Leve, sem biblioteca e sem fonte externa.
 
 | Página | O que faz |
