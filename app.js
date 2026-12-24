@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0023';
+const VERSAO_SITE = '0024';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -69,10 +69,13 @@ function montaTopo() {
   const el = $('#topo');
   if (!el) return;
   const atual = location.pathname.split('/').pop() || 'index.html';
-  el.innerHTML = `<a class="pular" href="#conteudo">Pular para o conteúdo</a><div class="wrap">
+  el.innerHTML = `<a class="pular" href="${location.pathname}#conteudo">Pular para o conteúdo</a><div class="wrap">
     <a class="logo" href="index.html"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 2h16v8l-5 6h-6l-5-6z" fill="currentColor"/><path d="M11 16h4l-2 4z" fill="currentColor"/><rect x="2" y="22" width="22" height="3" rx="1" fill="#2bbf6a"/></svg>Ajuda Paizão</a>
-    <nav aria-label="Páginas">${PAGINAS.map(([h, t]) => `<a href="${h}"${h === atual ? ' class="ativo" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    <button type="button" class="menu-bt ghost" aria-expanded="false" aria-controls="menu-pag"><span aria-hidden="true">☰</span> Menu</button>
+    <nav aria-label="Páginas" id="menu-pag">${PAGINAS.map(([h, t]) => `<a href="${h}"${h === atual ? ' class="ativo" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
     <div id="login"></div></div>`;
+  const bt = el.querySelector('.menu-bt');
+  bt.onclick = () => { const ab = el.classList.toggle('aberto'); bt.setAttribute('aria-expanded', ab ? 'true' : 'false'); };
 }
 function montaRodape() {
   const el = $('#rodape');
@@ -119,10 +122,18 @@ function janela(html) {
   if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
   m.innerHTML = '<div class="fundo-modal"></div>' + html;
   m.hidden = false;
-  const fecha = () => { m.hidden = true; };
+  const antes = document.activeElement;
+  const fecha = () => { m.hidden = true; if (antes && antes.focus) antes.focus(); };
   m.querySelector('.fechar').onclick = fecha;
   m.querySelector('.fundo-modal').onclick = fecha;
-  m.onkeydown = (ev) => { if (ev.key === 'Escape') fecha(); };
+  m.onkeydown = (ev) => {
+    if (ev.key === 'Escape') { fecha(); return; }
+    if (ev.key !== 'Tab') return;
+    const f = [...m.querySelectorAll('a[href],button,input,select,textarea')].filter((x) => !x.disabled && x.offsetParent);
+    if (!f.length) return;
+    if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+    else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+  };
   return { m, fecha };
 }
 

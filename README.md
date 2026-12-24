@@ -27,6 +27,15 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 4. Para a análise de foto: crie uma chave grátis em aistudio.google.com/apikey e salve em Configurações do projeto → Propriedades do script, nome `GEMINI_KEY`.
 
-Versão: site 0023 · planilha 0008
+Versão: site 0024 · planilha 0008
 
 SHINO @CQCFODA
+
+## Arquivos extras
+
+| Arquivo | Para que serve |
+|---|---|
+| `404.html` | Página "não encontrada" em português |
+| `robots.txt` e `sitemap.xml` | Ajudam o Google a achar as páginas |
+| `manifest.webmanifest` e `icone-*.png` | Ícone ao salvar o site na tela inicial do celular |
+| `CNAME` | Liga o domínio ajudapaizao.com.br ao GitHub Pages |

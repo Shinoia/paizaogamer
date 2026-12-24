@@ -240,3 +240,21 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 .ft-chave{border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 16px}
 .ft-chave summary{cursor:pointer;font-weight:700}
 .ft-chave[open] summary{margin-bottom:10px}
+
+/* menu do topo no celular */
+.menu-bt{display:none;min-height:44px;padding:6px 14px;background:transparent;color:inherit}
+@media(max-width:720px){
+  .menu-bt{display:inline-flex;gap:6px;order:2}
+  header .logo{margin-right:auto}
+  header #login{order:1}
+  header nav{display:none;order:3;flex-basis:100%;flex-direction:column;gap:0;margin:0}
+  header.aberto nav{display:flex}
+  header nav a{padding:12px 4px;border-bottom:1px solid var(--line)}
+  header nav a.ativo{border-bottom:3px solid var(--verde)}
+}
+/* área de toque no rodapé e no "pular" */
+footer a{display:inline-flex;align-items:center;min-height:44px}
+.pular:focus{min-height:44px;display:inline-flex;align-items:center}
+/* quadrados da página inicial: títulos alinhados por cima */
+.porta{justify-content:flex-start}
+.porta svg{margin-bottom:10px}
