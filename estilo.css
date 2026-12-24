@@ -258,3 +258,4 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 /* quadrados da página inicial: títulos alinhados por cima */
 .porta{justify-content:flex-start}
 .porta svg{margin-bottom:10px}
+footer .wrap{align-items:center}

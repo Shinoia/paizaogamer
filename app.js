@@ -1,11 +1,11 @@
 /* Ajuda Paizão — app.js (todas as páginas)
-   Site: GitHub Pages | Login e progresso dos cursos: Apps Script + planilha Google */
+   Site: GitHub Pages | Login e limite de fotos: Apps Script + planilha Google */
 'use strict';
 
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0027';
+const VERSAO_SITE = '0028';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -64,7 +64,7 @@ const sessao = {
 };
 
 // ====== TOPO E RODAPÉ (iguais em todas as páginas) ======
-const PAGINAS = [['configuracao.html', 'Configuração'], ['erro.html', 'Erro'], ['cursos.html', 'Cursos'], ['ferramentas.html', 'Ferramentas'], ['corte-laser.html', 'Corte laser'], ['caixa3d.html', 'Caixa 3D']];
+const PAGINAS = [['configuracao.html', 'Configuração'], ['erro.html', 'Erro'], ['ferramentas.html', 'Ferramentas'], ['corte-laser.html', 'Corte laser'], ['caixa3d.html', 'Caixa 3D']];
 function montaTopo() {
   const el = $('#topo');
   if (!el) return;
