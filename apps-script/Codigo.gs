@@ -10,8 +10,8 @@
  *   - painel do site (admin.html) para ADMIN e SUPREME
  *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0009';
-const VERSAO_SITE = '0029';
+const VERSAO_PLANILHA = '0010';
+const VERSAO_SITE = '0030';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
@@ -39,7 +39,8 @@ const MANUAL = [
   ['KEY', 'Linhas 2 e 3: TÉCNICA e shino. Contas criadas no site entram abaixo da linha 20.'],
   ['Perfil', 'SUPREME tem acesso total; ADMIN administra; USER é a conta comum criada pelo site.'],
   ['LIBERADO', 'Coluna reservada para liberar conteúdo extra no futuro; marque com X.'],
-  ['Senha', 'O usuário troca a própria senha no site; você pode trocar direto na coluna B.'],
+  ['Senha', 'Fica embaralhada entre ##. Para trocar, digite outra na coluna B; ela se embaralha sozinha.'],
+  ['Esqueci a senha', 'O usuário informa nick e e-mail e recebe senha nova. São 3 pedidos em 6 horas.'],
   ['Endereço', 'O cadastro não pede mais CEP nem número. Só contas antigas têm endereço.'],
   ['CURSOS', 'Mostra quantas aulas cada usuário concluiu; atualiza sozinha quando ele marca uma aula.'],
   ['Versão', 'O rodapé do site mostra Si v (site) e Pla v (planilha).'],
@@ -61,9 +62,12 @@ const MANUAL = [
 
 /** Única função do menu EXECUTAR: cria ou arruma as abas. */
 function executar() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // pede as permissões que faltarem (a de e-mail é nova)
   const ss = SpreadsheetApp.getActive();
   const nova = !ss.getSheetByName('LOG');
-  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); abaCursos_(ss); abaFotos_(ss);
+  criaLog_(ss); criaManual_(ss); const colKey = colunasKey_(criaKey_(ss)); abaCursos_(ss); abaFotos_(ss);
+  const trava = LockService.getScriptLock(); trava.waitLock(20000);
+  try { fechaTodas_(criaKey_(ss), colKey['Senha/Código']); } finally { trava.releaseLock(); }
   const p1 = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
   if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
   formataTudo_(ss);
@@ -95,6 +99,7 @@ function trata_(d) {
     let r;
     if (d.acao === 'login') r = comTrava_(function () { return login_(ss, d); });
     else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
+    else if (d.acao === 'esqueci') r = comTrava_(function () { return esqueci_(ss, d); });
     else if (d.acao === 'cursos') r = comTrava_(function () { return salvaCursos_(ss, d); });
     else if (d.acao === 'admin') r = comTrava_(function () { return admin_(ss, d); });
     else if (d.acao === 'foto') r = foto_(ss, d);
@@ -150,7 +155,7 @@ function acharUsuario_(ss, nick) {
     if (String(vals[i][col['Usuário'] - 1]) === nick) {
       const l = vals[i];
       const pega = function (c) { const v = l[col[c] - 1]; return v == null ? '' : String(v); };
-      return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: (pega('Perfil') || 'USER').toUpperCase(),
+      return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código').trim(), email: pega('E-mail'), perfil: (pega('Perfil') || 'USER').toUpperCase(),
         liberado: pega('LIBERADO').trim().toUpperCase() === 'X' };
     }
   }
@@ -167,7 +172,7 @@ function usuarioPorTel_(ss, tel) {
 
 function autentica_(ss, d) {
   const u = acharUsuario_(ss, String(d.nick || '').trim());
-  if (!u || u.codigo !== String(d.codigo || '').trim()) return null;
+  if (!u || !senhaCerta_(u.codigo, String(d.codigo || '').trim())) return null;
   return u;
 }
 
@@ -176,6 +181,8 @@ function login_(ss, d) {
   if (d.cadastro && !/^[A-Za-z0-9_]{3,20}$/.test(nick)) return { ok: false, erro: 'Nick: 3 a 20 letras, números ou _.' };
   if (!nick) return { ok: false, erro: 'Informe o nick.' };
   if (codigo.length < 4) return { ok: false, erro: 'Senha precisa de pelo menos 4 caracteres.' };
+  const key = criaKey_(ss);
+  fechaTodas_(key, colunasKey_(key)['Senha/Código']);
   let u = acharUsuario_(ss, nick);
   if (d.cadastro) {
     if (u) return { ok: false, erro: 'Este nick já existe. Escolha outro ou use Entrar.' };
@@ -191,13 +198,13 @@ function login_(ss, d) {
     sh.insertRowBefore(LINHA_USUARIOS_KEY); // novo usuário no topo da lista
     const linha = new Array(sh.getLastColumn()).fill('');
     const poe = function (c, v) { linha[col[c] - 1] = v; };
-    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', 'USER'); poe('Celular', fmtTel_(tel));
+    poe('Usuário', nick); poe('Senha/Código', fecha_(codigo)); poe('Perfil', 'USER'); poe('Celular', fmtTel_(tel));
     poe('Criado em', agora_()); poe('Último acesso', agora_());
     poe('Nome', nome); poe('E-mail', email);
     estilo_(sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]), false).setBackground(null);
     log_(ss, 'Planilha', 'Novo usuário ' + nick + ' cadastrado pelo site');
     u = acharUsuario_(ss, nick);
-  } else if (!u || u.codigo !== codigo) {
+  } else if (!u || !senhaCerta_(u.codigo, codigo)) {
     return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
   } else {
     u.sh.getRange(u.linha, u.col['Último acesso']).setNumberFormat('@').setValue(agora_());
@@ -211,10 +218,78 @@ function trocaSenha_(ss, d) {
   if (!u) return { ok: false, erro: 'Senha atual errada. A senha não foi trocada.' };
   const nova = String(d.nova || '').trim();
   if (nova.length < 4 || nova.length > 20) return { ok: false, erro: 'Nova senha: de 4 a 20 caracteres.' };
-  if (nova === u.codigo) return { ok: false, erro: 'A nova senha precisa ser diferente da atual.' };
-  u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
+  if (senhaCerta_(u.codigo, nova)) return { ok: false, erro: 'A nova senha precisa ser diferente da atual.' };
+  u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
   log_(ss, 'Planilha', 'Usuário ' + u.nick + ' trocou a senha pelo site');
   return { ok: true };
+}
+
+// ================= SENHAS EMBARALHADAS =================
+/* Na planilha a senha fica assim: ##sal.código##. Ninguém consegue ler, nem quem abre a planilha.
+   Digitou uma senha nova na KEY? Ela é embaralhada no próximo login de qualquer pessoa ou ao rodar o menu Executar.
+   A propriedade SEGREDO_SENHA (Configurações do projeto) faz parte do código: se for apagada, todas as senhas param de valer. */
+function segredoSenha_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty('SEGREDO_SENHA');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('SEGREDO_SENHA', s); }
+  return s;
+}
+function fechada_(v) { return /^##[0-9a-f]{12}\.[\w-]{43}(\.[\w-]{43})?##$/.test(String(v)); }
+function base64_(b) { return Utilities.base64EncodeWebSafe(b).replace(/=+$/, ''); }
+function codigoSenha_(sal, senha) { return base64_(Utilities.computeHmacSha256Signature(sal + '|' + senha, segredoSenha_(), Utilities.Charset.UTF_8)); }
+function fecha_(senha) {
+  const sal = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  return '##' + sal + '.' + codigoSenha_(sal, String(senha)) + '##';
+}
+/** Compara a senha digitada com a da planilha (embaralhada ou recém-digitada na KEY). */
+function senhaCerta_(guardada, digitada) {
+  guardada = String(guardada || ''); digitada = String(digitada || '');
+  if (!guardada || !digitada) return false;
+  if (!fechada_(guardada)) return guardada === digitada;
+  const p = guardada.slice(2, -2).split('.');
+  return codigoSenha_(p[0], digitada) === p[1];
+}
+/** Embaralha as senhas que ainda estão legíveis na coluna. Chame sempre com a trava ligada. */
+function fechaTodas_(sh, col) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const rg = sh.getRange(2, col, n, 1), v = rg.getValues();
+  let k = 0;
+  v.forEach(function (l) { const s = String(l[0]).trim(); if (s && !fechada_(s)) { l[0] = fecha_(s); k++; } });
+  if (k) rg.setNumberFormat('@').setValues(v);
+  return k;
+}
+/** Senha nova sorteada, sem letras que confundem (l, i, o, 0, 1). */
+function senhaSorteada_() {
+  const c = 'abcdefghjkmnpqrstuvwxyz23456789', b = Utilities.computeHmacSha256Signature(Utilities.getUuid(), segredoSenha_(), Utilities.Charset.UTF_8);
+  let s = '';
+  for (let i = 0; i < 8; i++) s += c[(b[i] & 255) % c.length];
+  return s;
+}
+/** Limite do "Esqueci a senha": 3 pedidos por conta a cada 6 horas e 30 por hora no site todo. Devolve o erro ou ''. */
+function limiteEsqueci_(nome) {
+  const c = CacheService.getScriptCache(), k = 'esq_' + String(nome).toLowerCase().slice(0, 40), g = 'esqg_' + Math.floor(Date.now() / 3600000);
+  const n = Number(c.get(k) || 0), m = Number(c.get(g) || 0);
+  if (n >= 3) return 'Muitos pedidos para esta conta. Tente de novo em 6 horas.';
+  if (m >= 30 || MailApp.getRemainingDailyQuota() < 5) return 'Muitos pedidos agora. Tente mais tarde.';
+  c.put(k, String(n + 1), 21600); c.put(g, String(m + 1), 3700);
+  return '';
+}
+/** Manda uma senha nova para o e-mail do cadastro. A resposta é sempre a mesma, para ninguém descobrir quais contas existem. */
+function esqueci_(ss, d) {
+  const nick = String(d.nick || '').trim(), email = String(d.email || '').trim().toLowerCase();
+  if (!nick || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'Informe o nick e o e-mail do cadastro.' };
+  const lim = limiteEsqueci_(nick);
+  if (lim) return { ok: false, erro: lim };
+  const u = acharUsuario_(ss, nick);
+  if (u && u.perfil === 'USER' && u.email.trim().toLowerCase() === email) {
+    const nova = senhaSorteada_();
+    MailApp.sendEmail(email, 'Ajuda Paizão: sua senha nova', 'Olá, ' + nick + '!\n\nVocê pediu uma senha nova no Ajuda Paizão.\n\nNick: ' + nick + '\nSenha nova: ' + nova +
+      '\n\nEntre em https://ajudapaizao.com.br com ela. Depois, se quiser, clique em Trocar senha.\n\nNão foi você que pediu? Sua conta continua segura: a senha nova só chegou neste e-mail.', { name: 'Ajuda Paizão' });
+    u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
+    log_(ss, 'Planilha', 'Senha nova enviada por e-mail para ' + nick);
+  }
+  return { ok: true, enviado: true };
 }
 
 // ================= CURSOS =================
@@ -303,7 +378,7 @@ function admin_(ss, d) {
     u.sh.getRange(u.linha, u.col['Perfil']).setValue(novo);
   } else if (op === 'zerarSenha') {
     const nova = String(Math.floor(100000 + Math.random() * 900000));
-    u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
+    u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
     extra = { senha: nova };
   } else if (op === 'excluirConta') {
     if (u.linha < LINHA_USUARIOS_KEY) throw new Error('Contas acima da linha 20 só pela planilha.');

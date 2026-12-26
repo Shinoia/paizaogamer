@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0029';
+const VERSAO_SITE = '0030';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -169,6 +169,33 @@ function abreTrocaSenha() {
   };
 }
 
+/** "Esqueci a senha": a planilha manda uma senha nova para o e-mail do cadastro. */
+function abreEsqueci() {
+  janela(`<form class="caixa" id="f-esq" novalidate role="dialog" aria-modal="true" aria-label="Esqueci a senha">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2>Esqueci a senha</h2>
+    <p class="troca">Digite o seu nick e o e-mail do cadastro. A senha nova chega no seu e-mail.</p>
+    <label>Nick <input id="e-nick" maxlength="20" autocomplete="username" required></label>
+    <label>E-mail do cadastro <input id="e-email" type="email" maxlength="80" autocomplete="email" required></label>
+    <button id="e-ok" type="submit">Receber senha nova</button>
+    <small id="e-msg" class="msg" role="status" aria-live="polite"></small>
+    <p class="troca">Lembrou? <a href="#" id="e-volta">Entrar</a></p>
+  </form>`);
+  $('#e-volta').onclick = (ev) => { ev.preventDefault(); abreModal('entrar'); };
+  $('#e-nick').focus();
+  $('#f-esq').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const msg = $('#e-msg'), nick = $('#e-nick').value.trim(), email = $('#e-email').value.trim();
+    msg.className = 'msg';
+    if (!nick) { msg.textContent = 'Informe o nick.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
+    $('#e-ok').disabled = true; msg.textContent = 'Enviando…';
+    const r = await api({ acao: 'esqueci', nick, email });
+    if (!r.enviado) { $('#e-ok').disabled = false; msg.textContent = r.erro || 'Ainda não disponível. Tente mais tarde.'; return; }
+    msg.className = 'msg ok'; msg.textContent = 'Se o nick e o e-mail estiverem certos, a senha nova chega em alguns minutos. Olhe também a caixa de spam.';
+  };
+}
+
 function abreModal(modo) {
   const cad = modo === 'cadastro';
   const { fecha } = janela(`<form class="caixa" id="f-conta" novalidate role="dialog" aria-modal="true" aria-labelledby="c-tit">
@@ -189,6 +216,7 @@ function abreModal(modo) {
     <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
     <button id="c-ok" type="submit">${cad ? 'Criar conta' : 'Entrar'}</button>
     <span id="c-msg" role="status" aria-live="polite"></span>
+    ${cad ? '' : '<p class="troca"><a href="#" id="c-esqueci">Esqueci a senha</a></p>'}
     <p class="troca">${cad ? 'Já tem conta? <a href="#" id="c-troca">Entrar</a>' : 'Novo por aqui? <a href="#" id="c-troca">Criar conta</a>'}</p>
   </form>`);
   if (cad) {
@@ -208,6 +236,7 @@ function abreModal(modo) {
       } catch (e) { out.textContent = ''; }
     });
   }
+  if (!cad) $('#c-esqueci').onclick = (ev) => { ev.preventDefault(); abreEsqueci(); };
   $('#c-troca').onclick = (ev) => { ev.preventDefault(); abreModal(cad ? 'entrar' : 'cadastro'); };
   $('#c-nick').focus();
   $('#f-conta').onsubmit = async (ev) => {
