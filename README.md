@@ -19,7 +19,7 @@ Site de impressão 3D e corte a laser para quem está começando. Leve, sem bibl
 
 ## Login
 
-Igual ao Bateu Gabarito, sem professor: nick, senha, nome, telefone, e-mail, CEP e número.
+Igual ao Bateu Gabarito, sem professor: nick, senha, nome, telefone e e-mail.
 Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 
 1. Cole `apps-script/Codigo.gs` no Apps Script da planilha e rode **executar**.
@@ -27,7 +27,7 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 4. Para a análise de foto: crie uma chave grátis em aistudio.google.com/apikey e salve em Configurações do projeto → Propriedades do script, nome `GEMINI_KEY`.
 
-Versão: site 0028 · planilha 0008
+Versão: site 0029 · planilha 0009
 
 SHINO @CQCFODA
 

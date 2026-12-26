@@ -43,6 +43,7 @@ header nav a.ativo{border-bottom-color:var(--verde)}
 .caixa .fechar{position:absolute;top:8px;right:8px;background:transparent;color:inherit;border:0;font-size:28px;min-height:44px;padding:0 12px}
 .caixa label input{margin-top:4px;font-weight:400}
 .linha2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.linha2[hidden]{display:none}
 .ver-senha,.aceite{display:flex;gap:8px;align-items:center;font-weight:500}
 .ver-senha input,.aceite input{width:22px;min-height:22px;height:22px;margin:0}
 .msg,#c-msg{color:var(--bad);font-size:14px;min-height:18px}.msg.ok{color:#1f8f4e}

@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0028';
+const VERSAO_SITE = '0029';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -181,7 +181,7 @@ function abreModal(modo) {
     <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
     <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
     <label>E-mail <input id="c-email" type="email" maxlength="80" autocomplete="email" required></label>
-    <div class="linha2">
+    <div class="linha2" id="c-linha-cep" hidden>
       <label>CEP <input id="c-cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="000.00-000" required></label>
       <label>Número <input id="c-num" maxlength="6" inputmode="numeric" required></label>
     </div>
@@ -192,6 +192,11 @@ function abreModal(modo) {
     <p class="troca">${cad ? 'Já tem conta? <a href="#" id="c-troca">Entrar</a>' : 'Novo por aqui? <a href="#" id="c-troca">Criar conta</a>'}</p>
   </form>`);
   if (cad) {
+    // CEP e número saíram do cadastro. Só aparecem enquanto o Apps Script publicado for anterior ao 0009, que ainda os exige.
+    api({ acao: 'versao' }).then((r) => {
+      const l = $('#c-linha-cep');
+      if (l && r.versaoPlanilha && Number(r.versaoPlanilha) < 9) l.hidden = false;
+    });
     mascara($('#c-tel'), fmtTel); mascara($('#c-cep'), fmtCep); mascara($('#c-num'), soDigitos);
     $('#c-cep').addEventListener('input', async () => {
       const cep = soDigitos($('#c-cep').value), out = $('#c-end');
@@ -214,18 +219,23 @@ function abreModal(modo) {
     if (d.codigo.length < 4) { msg.textContent = 'Senha: pelo menos 4 caracteres.'; return; }
     if (cad) {
       Object.assign(d, { cadastro: true, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
-        cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
+        aceite: $('#c-aceite').checked });
+      const pedeCep = !$('#c-linha-cep').hidden;
+      if (pedeCep) Object.assign(d, { cep: $('#c-cep').value, numero: $('#c-num').value.trim() });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
       if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { msg.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
-      if (!/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
-      if (!/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
+      if (pedeCep && !/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
+      if (pedeCep && !/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
       if (!d.aceite) { msg.textContent = 'Marque o aceite da Política de Privacidade.'; return; }
     }
     $('#c-ok').disabled = true; msg.textContent = cad ? 'Criando conta…' : 'Entrando…';
     const r = await api(d);
     $('#c-ok').disabled = false;
-    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
+    if (!r.ok) {
+      if (cad && /^CEP/.test(r.erro || '')) $('#c-linha-cep').hidden = false; // script antigo ainda no ar
+      msg.textContent = r.erro || 'Não deu certo.'; return;
+    }
     sessao.set({ nick: d.nick, codigo: d.codigo, perfil: r.perfil });
     ls.set('cursosRemoto', r.cursos || '');
     fecha();
