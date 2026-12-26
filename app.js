@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0031';
+const VERSAO_SITE = '0032';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -80,7 +80,7 @@ function montaTopo() {
 function montaRodape() {
   const el = $('#rodape');
   if (!el) return;
-  el.innerHTML = `<div class="wrap"><span>Recomendações são ponto de partida: confira o rolo e o manual da sua máquina. · <a href="privacidade.html">Privacidade</a> · <a href="https://estudaevai.com.br/">Mais sites</a></span><span id="versao"></span></div>`;
+  el.innerHTML = `<div class="wrap"><span>Recomendações são ponto de partida: confira o rolo e o manual da sua máquina. · <a href="privacidade.html">Privacidade</a> · <a href="#" data-contato>Contato</a> · <a href="https://estudaevai.com.br/">Mais sites</a></span><span id="versao"></span></div>`;
   rodape();
   try { if (!sessionStorage.getItem('pg_ping')) { sessionStorage.setItem('pg_ping', '1'); api({ acao: 'ping' }).catch(() => {}); } } catch (e) { /* nada */ }
 }
@@ -88,6 +88,8 @@ function rodape() {
   const el = $('#versao');
   if (el) el.textContent = `Si v${VERSAO_SITE.slice(-3)} - Pla v${String(ls.get('versaoPlanilha', '---')).slice(-3)}`;
 }
+
+window.contatoDados = () => { const s = sessao.get(); return s ? { nick: s.nick } : {}; }; // usado pela janela Contato
 
 // ====== LOGIN / CADASTRO ======
 function montaLogin() {

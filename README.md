@@ -27,7 +27,7 @@ Fica na planilha Google, via Apps Script (`apps-script/Codigo.gs`).
 3. Cole a URL terminada em `/exec` na linha `API_URL` do `app.js`.
 4. Para a análise de foto: crie uma chave grátis em aistudio.google.com/apikey e salve em Configurações do projeto → Propriedades do script, nome `GEMINI_KEY`.
 
-Versão: site 0031 · planilha 0010
+Versão: site 0032 · planilha 0012
 
 SHINO @CQCFODA
 
@@ -35,6 +35,7 @@ SHINO @CQCFODA
 
 | Arquivo | Para que serve |
 |---|---|
+| `contato.js` | Janela Contato, aberta pelo rodapé |
 | `404.html` | Página "não encontrada" em português |
 | `robots.txt` e `sitemap.xml` | Ajudam o Google a achar as páginas |
 | `manifest.webmanifest` e `icone-*.png` | Ícone ao salvar o site na tela inicial do celular |
