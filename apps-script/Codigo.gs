@@ -10,8 +10,8 @@
  *   - painel do site (admin.html) para ADMIN e SUPREME
  *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
-const VERSAO_PLANILHA = '0010';
-const VERSAO_SITE = '0030';
+const VERSAO_PLANILHA = '0011';
+const VERSAO_SITE = '0031';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
@@ -41,6 +41,7 @@ const MANUAL = [
   ['LIBERADO', 'Coluna reservada para liberar conteúdo extra no futuro; marque com X.'],
   ['Senha', 'Fica embaralhada entre ##. Para trocar, digite outra na coluna B; ela se embaralha sozinha.'],
   ['Esqueci a senha', 'O usuário informa nick e e-mail e recebe senha nova. São 3 pedidos em 6 horas.'],
+  ['RESEND_KEY', 'Chave do envio de e-mail (Resend). Fica em Configurações do projeto, Propriedades do script.'],
   ['Endereço', 'O cadastro não pede mais CEP nem número. Só contas antigas têm endereço.'],
   ['CURSOS', 'Mostra quantas aulas cada usuário concluiu; atualiza sozinha quando ele marca uma aula.'],
   ['Versão', 'O rodapé do site mostra Si v (site) e Pla v (planilha).'],
@@ -77,7 +78,7 @@ function executar() {
     log_(ss, 'Planilha', 'Criadas abas LOG, MANUAL, KEY e CURSOS');
   }
   const temChave = !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
-  const msg = 'Abas prontas.' + (temChave ? ' Chave da IA OK.' : ' Falta a chave GEMINI_KEY para analisar fotos.') + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
+  const msg = 'Abas prontas.' + (temChave ? ' Chave da IA OK.' : ' Falta a chave GEMINI_KEY para analisar fotos.') + ' ' + testaEmail_() + ' Versão ' + VERSAO_SITE + '-' + VERSAO_PLANILHA;
   ss.toast(msg, 'Ajuda Paizão', 10);
   Logger.log(msg);
 }
@@ -271,7 +272,7 @@ function limiteEsqueci_(nome) {
   const c = CacheService.getScriptCache(), k = 'esq_' + String(nome).toLowerCase().slice(0, 40), g = 'esqg_' + Math.floor(Date.now() / 3600000);
   const n = Number(c.get(k) || 0), m = Number(c.get(g) || 0);
   if (n >= 3) return 'Muitos pedidos para esta conta. Tente de novo em 6 horas.';
-  if (m >= 30 || MailApp.getRemainingDailyQuota() < 5) return 'Muitos pedidos agora. Tente mais tarde.';
+  if (m >= 30 || (!chaveEmail_() && MailApp.getRemainingDailyQuota() < 5)) return 'Muitos pedidos agora. Tente mais tarde.';
   c.put(k, String(n + 1), 21600); c.put(g, String(m + 1), 3700);
   return '';
 }
@@ -284,12 +285,44 @@ function esqueci_(ss, d) {
   const u = acharUsuario_(ss, nick);
   if (u && u.perfil === 'USER' && u.email.trim().toLowerCase() === email) {
     const nova = senhaSorteada_();
-    MailApp.sendEmail(email, 'Ajuda Paizão: sua senha nova', 'Olá, ' + nick + '!\n\nVocê pediu uma senha nova no Ajuda Paizão.\n\nNick: ' + nick + '\nSenha nova: ' + nova +
-      '\n\nEntre em https://ajudapaizao.com.br com ela. Depois, se quiser, clique em Trocar senha.\n\nNão foi você que pediu? Sua conta continua segura: a senha nova só chegou neste e-mail.', { name: 'Ajuda Paizão' });
+    mandaEmail_(email, 'Ajuda Paizão: sua senha nova', 'Olá, ' + nick + '!\n\nVocê pediu uma senha nova no Ajuda Paizão.\n\nNick: ' + nick + '\nSenha nova: ' + nova +
+      '\n\nEntre em https://ajudapaizao.com.br com ela. Depois, se quiser, clique em Trocar senha.\n\nNão foi você que pediu? Sua conta continua segura: a senha nova só chegou neste e-mail.');
     u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
     log_(ss, 'Planilha', 'Senha nova enviada por e-mail para ' + nick);
   }
   return { ok: true, enviado: true };
+}
+
+// ================= ENVIO DE E-MAIL =================
+/* Os e-mails para visitantes saem de ajudapaizao@estudaevai.com.br, pelo Resend.
+   A chave fica em Configurações do projeto > Propriedades do script, com o nome RESEND_KEY. Nunca escreva a chave aqui no código.
+   Sem a chave, o envio continua saindo pela conta Google dona da planilha. */
+function chaveEmail_() { return String(PropertiesService.getScriptProperties().getProperty('RESEND_KEY') || '').trim(); }
+function mandaEmail_(para, assunto, corpo) {
+  const chave = chaveEmail_();
+  if (!chave) {
+    if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Limite diário de e-mails atingido. Tente amanhã.');
+    MailApp.sendEmail(para, assunto, corpo, { name: 'Ajuda Paizão' });
+    return;
+  }
+  const r = UrlFetchApp.fetch('https://api.resend.com/emails', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + chave }, muteHttpExceptions: true,
+    payload: JSON.stringify({ from: 'Ajuda Paizão <ajudapaizao@estudaevai.com.br>', to: [String(para)], reply_to: 'contato@estudaevai.com.br', subject: assunto, text: corpo }) });
+  const c = r.getResponseCode();
+  if (c >= 200 && c < 300) return;
+  console.error('Resend ' + c + ': ' + r.getContentText().slice(0, 300)); // aparece em Execuções
+  throw new Error(c === 429 ? 'Limite de e-mails atingido. Tente mais tarde.' : 'Não foi possível enviar o e-mail agora. Tente mais tarde.');
+}
+/** No Executar: manda um e-mail de teste para o dono da planilha, só uma vez para cada chave. */
+function testaEmail_() {
+  const p = PropertiesService.getScriptProperties(), chave = chaveEmail_();
+  if (!chave) return 'E-mail: falta a propriedade RESEND_KEY.';
+  if (p.getProperty('RESEND_TESTE') === chave.slice(-4)) return 'E-mail: OK.';
+  try {
+    const eu = Session.getEffectiveUser().getEmail();
+    mandaEmail_(eu, 'Ajuda Paizão: teste de e-mail', 'Funcionou! Os e-mails do Ajuda Paizão agora saem de ajudapaizao@estudaevai.com.br.');
+    p.setProperty('RESEND_TESTE', chave.slice(-4));
+    return 'E-mail: teste enviado para ' + eu + '.';
+  } catch (e) { return 'E-mail: ERRO. ' + e.message + ' Confira a RESEND_KEY.'; }
 }
 
 // ================= CURSOS =================
