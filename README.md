@@ -8,7 +8,7 @@ Site de impressão 3D e corte a laser para quem está começando. Leve, sem bibl
 |---|---|
 | `index.html` | Início, com as 4 seções |
 | `configuracao.html` | Configuração: digita o modelo da impressora e o tipo de peça: mostra filamento, configuração e fatiador |
-| `erro.html` | Erro: envia a foto do defeito: a IA Gemini (via planilha) aponta o problema e a solução. Sem conta: 1 por aparelho (máx. 30/dia no site); com conta: 5 por dia |
+| `erro.html` | Erro: envia a foto do defeito: a IA Gemini (via planilha) aponta o problema e a solução. Sem conta: 1 por aparelho (máx. 30/dia no site); com conta: 2 por dia |
 | `cursos.html` | Só redireciona para a página inicial (a página de cursos foi removida em 24/12/2026) |
 | `ferramentas.html` | Custo da peça, e-steps, fluxo, metros ↔ gramas e defeitos |
 | `corte-laser.html` | Corte laser: 11 modelos de caixa com encaixes (SVG e DXF) |
