@@ -260,3 +260,6 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 .porta{justify-content:flex-start}
 .porta svg{margin-bottom:10px}
 footer .wrap{align-items:center}
+
+/* versão no rodapé: pequena e discreta, igual em todos os sites */
+#versao{font:400 7px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.04em!important;color:inherit!important;opacity:.35!important}
