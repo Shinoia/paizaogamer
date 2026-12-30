@@ -11,7 +11,7 @@
  *   - analisar foto de impressão com a IA Gemini (com ou sem conta) (chave em Propriedades do script: GEMINI_KEY)
  */
 const VERSAO_PLANILHA = '0013';
-const VERSAO_SITE = '0036';
+const VERSAO_SITE = '0037';
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'Cidade', 'UF', 'Último acesso', 'Fotos hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CURSOS = ['Nick', 'Aulas feitas', 'Total', '%', 'Lista', 'Último acesso'];
@@ -32,6 +32,7 @@ const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
 const COR_CAB = '#0b0b0b', COR_CAB_TXT = '#b8f5d0';
 
 const MANUAL = [
+  ['Guia', 'Procure um defeito, impressora ou material e veja causas, números e cuidados.'],
   ['Excluir conta', 'Logado, a pessoa confirma com a senha. Apaga cadastro, aulas, fotos analisadas e mensagens.'],
   ['Executar', 'No Apps Script, escolha executar e clique em Executar para criar ou arrumar as abas.'],
   ['Publicar', 'Implantar, Nova implantação, App da web, acesso Qualquer pessoa; copie a URL terminada em exec.'],
