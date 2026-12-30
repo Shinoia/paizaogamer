@@ -32,6 +32,7 @@ const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
 const COR_CAB = '#0b0b0b', COR_CAB_TXT = '#b8f5d0';
 
 const MANUAL = [
+  ['Excluir conta', 'Logado, a pessoa confirma com a senha. Apaga cadastro, aulas, fotos analisadas e mensagens.'],
   ['Executar', 'No Apps Script, escolha executar e clique em Executar para criar ou arrumar as abas.'],
   ['Publicar', 'Implantar, Nova implantação, App da web, acesso Qualquer pessoa; copie a URL terminada em exec.'],
   ['Nova versão', 'Depois de mudar o código: Implantar, Gerenciar implantações, editar, Nova versão, Implantar.'],
