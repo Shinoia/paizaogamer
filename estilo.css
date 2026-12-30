@@ -263,3 +263,7 @@ footer .wrap{align-items:center}
 
 /* versão no rodapé: pequena e discreta, igual em todos os sites */
 #versao{font:400 7px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.04em!important;color:inherit!important;opacity:.35!important}
+
+/* ---------- guia ---------- */
+.ficha{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 16px;margin:10px 0}.ficha dt{font-weight:600}.ficha dd{margin:0;overflow-wrap:anywhere}
+.guia label{display:block;font-weight:600}.guia h2{margin-top:28px}.guia details h3{margin:16px 0 4px;font-size:17px}.guia summary{min-height:44px}.guia details ol{margin:6px 0;padding-left:22px}.guia details>*{max-width:75ch}.guia [hidden]{display:none!important}
