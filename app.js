@@ -5,7 +5,7 @@
 // ====== CONFIGURAÇÃO ======
 // Cole aqui a URL do app da web do Apps Script (termina em /exec)
 const API_URL = 'https://script.google.com/macros/s/AKfycbwZwJc91KBTqUghKBgjA1DvgRfL753dQ_6UGCwp094EcRvid9BzL1Tmysn8-U_wi5rW/exec';
-const VERSAO_SITE = '0035';
+const VERSAO_SITE = '0036';
 
 // ====== UTILIDADES ======
 const $ = (s, el = document) => el.querySelector(s);
@@ -47,7 +47,7 @@ async function api(dados) {
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(dados) });
     const j = await r.json();
-    if (j.versaoPlanilha) { ls.set('versaoPlanilha', j.versaoPlanilha); rodape(); }
+    if (j.versaoPlanilha) { ls.set('versaoPlanilha', j.versaoPlanilha); rodape(); mostraExcluir(); }
     return j;
   } catch (e) { return { ok: false, erro: 'Sem conexão com a planilha. Tente de novo.' }; }
 }
@@ -105,6 +105,11 @@ function montaLogin() {
     box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span>${sessao.admin() ? ' <span class="selo">' + esc(s.perfil) + '</span> <a class="botao ghost" href="admin.html" style="min-height:40px;padding:6px 14px">Painel</a>' : ''} <button class="link" id="troca-senha">Trocar senha</button> <button class="link" id="sair">Sair</button>`;
     $('#sair').onclick = () => { sessao.sair(); location.reload(); };
     $('#troca-senha').onclick = abreTrocaSenha;
+    if (!sessao.admin()) {
+      $('#troca-senha').insertAdjacentHTML('afterend', ' <button class="link" id="exclui-conta" hidden>Excluir conta</button>');
+      $('#exclui-conta').onclick = abreExcluiConta;
+      mostraExcluir();
+    }
     return;
   }
   box.innerHTML = '<button id="abre-login">Entrar</button> <button id="abre-cad" class="ghost">Criar conta</button>';
@@ -137,6 +142,42 @@ function janela(html) {
     else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
   };
   return { m, fecha };
+}
+
+/** O botão só aparece quando a planilha já sabe excluir (versão 0013 em diante). */
+function mostraExcluir() {
+  const b = $('#exclui-conta');
+  if (b) b.hidden = Number(ls.get('versaoPlanilha', 0)) < 13;
+}
+
+/** A própria pessoa exclui a conta. Pede a senha e apaga também o que ficou neste aparelho. */
+function abreExcluiConta() {
+  const s = sessao.get();
+  if (!s) return;
+  const { m } = janela(`<form class="caixa" id="f-exclui" novalidate role="dialog" aria-modal="true" aria-labelledby="ex-tit">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2 id="ex-tit">Excluir conta</h2>
+    <p>Apaga seu cadastro, as aulas concluídas, o resumo das suas fotos e suas mensagens. <b>Não dá para desfazer.</b></p>
+    <label>Sua senha <input id="ex-senha" type="password" maxlength="20" autocomplete="current-password" required></label>
+    <label class="ver-senha"><input type="checkbox" data-mostra="#ex-senha"> Mostrar senha</label>
+    <label class="ver-senha"><input type="checkbox" id="ex-certo"> Quero apagar tudo para sempre</label>
+    <small class="msg" role="status" aria-live="polite"></small>
+    <button type="submit">Excluir minha conta</button></form>`);
+  $('#ex-senha').focus();
+  const msg = m.querySelector('.msg');
+  $('#f-exclui').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const codigo = $('#ex-senha').value.trim();
+    if (!codigo) { msg.textContent = 'Digite a sua senha.'; return; }
+    if (!$('#ex-certo').checked) { msg.textContent = 'Marque a caixa para confirmar.'; return; }
+    const bt = m.querySelector('button[type=submit]'); bt.disabled = true; msg.textContent = 'Excluindo…';
+    const r = await api({ acao: 'excluir', nick: s.nick, codigo });
+    if (!r.excluida) { bt.disabled = false; msg.textContent = r.erro || 'Não deu certo. Tente de novo.'; return; }
+    try { Object.keys(localStorage).forEach((k) => { if (k.indexOf('pg_') === 0 && k.indexOf('pg_a_') !== 0) localStorage.removeItem(k); }); } catch (e) { /* sem armazenamento */ }
+    m.querySelector('.caixa').innerHTML = '<h2>Conta excluída</h2><p>Seus dados foram apagados.</p><button type="button" id="ex-fim">Voltar ao início</button>';
+    $('#ex-fim').onclick = () => { location.href = './'; }; $('#ex-fim').focus();
+    m.querySelector('.fundo-modal').onclick = () => { location.href = './'; }; m.onkeydown = null;
+  };
 }
 
 function abreTrocaSenha() {
